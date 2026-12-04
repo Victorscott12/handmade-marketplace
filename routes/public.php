@@ -7,10 +7,14 @@
  * Bỏ comment một route CHỈ KHI controller của nó đã tồn tại, nếu không cả nhóm sẽ bị lỗi.
  */
 
+use App\Http\Controllers\Buyer\ReviewController;
 use App\Http\Controllers\Catalog\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// ===== TV5: Xem đánh giá sản phẩm =====
+Route::get('/products/{product}/reviews', [ReviewController::class, 'index'])->name('products.reviews');
 
 // Route::get('/products', [ProductController::class, 'index'])->name('products.index');          // tìm kiếm, lọc, sắp xếp
 // Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');   // {product} = slug

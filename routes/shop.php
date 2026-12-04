@@ -12,6 +12,7 @@
  * Quy ước: mỗi TV tự nhóm route của mình dưới comment tên mình để Git ít conflict.
  */
 
+use App\Http\Controllers\Buyer\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 // ===== TV3: Wishlist =====
@@ -30,4 +31,4 @@ use Illuminate\Support\Facades\Route;
 // Route::patch('/my-orders/{order:order_code}/cancel', [MyOrderController::class, 'cancel'])->name('orders.cancel');
 
 // ===== TV5: Đánh giá =====
-// Route::post('/products/{product}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+Route::post('/products/{product}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
