@@ -11,20 +11,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
-/** TV4: thanh toán VNPay (sandbox). Gồm: chuyển sang cổng, nhận kết quả quay về, trang giả lập khi chưa có khóa. */
+/** TV4: VNPay (sandbox) payment: redirect to the gateway, handle the return, mock page when no keys are configured. */
 class PaymentController extends Controller
 {
     public function __construct(private VnpayService $vnpay, private OrderService $orders)
     {
     }
 
-    /** Bắt đầu (hoặc thanh toán lại) cho một lần checkout. */
+    /** Start (or retry) payment for one checkout. */
     public function start(Request $request, string $checkoutCode): RedirectResponse
     {
         $orders = $this->payableOrders($request, $checkoutCode);
 
         if ($orders->isEmpty()) {
-            return redirect()->route('shop.orders.index')->with('error', 'Không có đơn nào cần thanh toán VNPay trong lần đặt hàng này.');
+            return redirect()->route('shop.orders.index')->with('error', 'There is no order awaiting VNPay payment in this checkout.');
         }
 
         $amount = (int) $orders->sum('total');
@@ -40,11 +40,11 @@ class PaymentController extends Controller
             )),
             VnpayService::MODE_MOCK => redirect()->route('shop.payment.vnpay.mock', ['ref' => $txnRef]),
             default                 => redirect()->route('shop.checkout.success', $checkoutCode)
-                ->with('error', 'VNPay hiện chưa khả dụng.'),
+                ->with('error', 'VNPay is currently unavailable.'),
         };
     }
 
-    /** Trang cổng thanh toán GIẢ LẬP (chỉ khi chưa cấu hình khóa VNPay và APP_DEBUG=true). */
+    /** MOCK payment gateway page (only when no VNPay keys are configured and APP_DEBUG=true). */
     public function mock(Request $request): View
     {
         abort_unless($this->vnpay->mode() === VnpayService::MODE_MOCK, 404);
@@ -67,13 +67,13 @@ class PaymentController extends Controller
         ]);
     }
 
-    /** VNPay (hoặc trang giả lập) đưa khách quay về đây kèm kết quả. LUÔN kiểm tra chữ ký trước. */
+    /** VNPay (or the mock page) sends the customer back here with the result. ALWAYS verify the signature first. */
     public function vnpayReturn(Request $request): RedirectResponse
     {
         $query = $request->query();
 
         if (! $this->vnpay->verifyReturn($query)) {
-            return redirect()->route('shop.orders.index')->with('error', 'Dữ liệu thanh toán không hợp lệ (sai chữ ký).');
+            return redirect()->route('shop.orders.index')->with('error', 'Invalid payment data (signature mismatch).');
         }
 
         $code = $this->vnpay->checkoutCodeFromTxnRef((string) ($query['vnp_TxnRef'] ?? ''));
@@ -82,27 +82,27 @@ class PaymentController extends Controller
         $orders = $code ? Order::where('checkout_code', $code)->where('user_id', $user->id)->get() : collect();
 
         if ($orders->isEmpty()) {
-            return redirect()->route('shop.orders.index')->with('error', 'Không tìm thấy đơn hàng của giao dịch này.');
+            return redirect()->route('shop.orders.index')->with('error', 'No order found for this transaction.');
         }
 
-        // Số tiền VNPay xác nhận phải khớp tổng đơn (VNPay nhân 100).
+        // The amount confirmed by VNPay must match the order total (VNPay multiplies by 100).
         if ((int) ($query['vnp_Amount'] ?? 0) !== (int) $orders->sum('total') * 100) {
-            return redirect()->route('shop.checkout.success', $code)->with('error', 'Số tiền thanh toán không khớp với đơn hàng.');
+            return redirect()->route('shop.checkout.success', $code)->with('error', 'The paid amount does not match the order.');
         }
 
         if ($this->vnpay->isSuccess($query)) {
             $this->orders->markCheckoutPaid($code, $user->id, (string) ($query['vnp_TransactionNo'] ?? ''), $query);
 
-            return redirect()->route('shop.checkout.success', $code)->with('success', 'Thanh toán VNPay thành công!');
+            return redirect()->route('shop.checkout.success', $code)->with('success', 'VNPay payment successful!');
         }
 
         $this->orders->markCheckoutPaymentFailed($code, $user->id, $query);
 
         return redirect()->route('shop.checkout.success', $code)
-            ->with('error', $this->vnpay->describeResponseCode($query['vnp_ResponseCode'] ?? null) . ' Bạn có thể thanh toán lại bên dưới.');
+            ->with('error', $this->vnpay->describeResponseCode($query['vnp_ResponseCode'] ?? null) . ' You can retry the payment below.');
     }
 
-    /** Các đơn VNPay còn chờ thanh toán của lần checkout này (chỉ của chính người dùng). */
+    /** VNPay orders of this checkout still awaiting payment (only the current user's). */
     private function payableOrders(Request $request, string $checkoutCode): Collection
     {
         return Order::where('checkout_code', $checkoutCode)

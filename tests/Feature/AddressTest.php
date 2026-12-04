@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesMarketplaceData;
 use Tests\TestCase;
 
-/** Kiểm thử sổ địa chỉ. Chạy: php artisan test --filter=AddressTest */
+/** Address book tests. Run: php artisan test --filter=AddressTest */
 class AddressTest extends TestCase
 {
     use RefreshDatabase, CreatesMarketplaceData;
@@ -52,12 +52,12 @@ class AddressTest extends TestCase
     {
         $buyer = $this->makeUser();
         $this->actingAs($buyer)->post(route('shop.addresses.store'), $this->payload());
-        $this->actingAs($buyer)->post(route('shop.addresses.store'), $this->payload(['address_line' => 'Địa chỉ B']));
+        $this->actingAs($buyer)->post(route('shop.addresses.store'), $this->payload(['address_line' => 'Address B']));
         $default = $buyer->addresses()->where('is_default', true)->first();
 
-        $this->actingAs($buyer)->put(route('shop.addresses.update', $default), $this->payload(['ward' => 'Phường mới']))
+        $this->actingAs($buyer)->put(route('shop.addresses.update', $default), $this->payload(['ward' => 'New Ward']))
             ->assertRedirect(route('shop.addresses.index'));
-        $this->assertSame('Phường mới', $default->fresh()->ward);
+        $this->assertSame('New Ward', $default->fresh()->ward);
 
         $this->actingAs($buyer)->delete(route('shop.addresses.destroy', $default));
         $this->assertSame(1, $buyer->addresses()->count());
@@ -70,6 +70,6 @@ class AddressTest extends TestCase
         $this->actingAs($buyer)->post(route('shop.addresses.store'), $this->payload());
 
         $this->actingAs($buyer)->get(route('shop.addresses.index'))->assertOk()->assertSee('12 Khuất Duy Tiến');
-        $this->actingAs($buyer)->get(route('shop.addresses.edit', $buyer->addresses()->first()))->assertOk()->assertSee('Cập nhật');
+        $this->actingAs($buyer)->get(route('shop.addresses.edit', $buyer->addresses()->first()))->assertOk()->assertSee('Update');
     }
 }

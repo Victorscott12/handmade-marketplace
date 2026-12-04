@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Validate form thanh toán: chọn địa chỉ có sẵn HOẶC nhập địa chỉ mới, phương thức thanh toán, ghi chú. */
+/** Validates the checkout form: a saved address OR a new address, payment method, note. */
 class PlaceOrderRequest extends FormRequest
 {
     public function authorize(): bool
@@ -30,7 +30,7 @@ class PlaceOrderRequest extends FormRequest
                 'required',
                 Rule::when(! $this->usesNewAddress(), [
                     'integer',
-                    Rule::exists('addresses', 'id')->where('user_id', $this->user()->id), // chỉ dùng địa chỉ của chính mình
+                    Rule::exists('addresses', 'id')->where('user_id', $this->user()->id), // only the user's own addresses are allowed
                 ]),
             ],
 
@@ -53,7 +53,7 @@ class PlaceOrderRequest extends FormRequest
             function (Validator $validator) {
                 if ($this->input('payment_method') === Order::PAYMENT_VNPAY
                     && app(VnpayService::class)->mode() === VnpayService::MODE_OFF) {
-                    $validator->errors()->add('payment_method', 'VNPay hiện chưa khả dụng, vui lòng chọn phương thức khác.');
+                    $validator->errors()->add('payment_method', 'VNPay is currently unavailable, please choose another payment method.');
                 }
             },
         ];
@@ -62,23 +62,23 @@ class PlaceOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'address_id.required'  => 'Vui lòng chọn hoặc nhập địa chỉ giao hàng.',
-            'address_id.exists'    => 'Địa chỉ giao hàng không hợp lệ.',
-            'receiver_phone.regex' => 'Số điện thoại người nhận không đúng định dạng (ví dụ 0912345678).',
-            'payment_method.required' => 'Vui lòng chọn phương thức thanh toán.',
-            'payment_method.in'       => 'Phương thức thanh toán không hợp lệ.',
+            'address_id.required'  => 'Please choose or enter a delivery address.',
+            'address_id.exists'    => 'The delivery address is not valid.',
+            'receiver_phone.regex' => 'The receiver phone number is not valid (e.g. 0912345678).',
+            'payment_method.required' => 'Please choose a payment method.',
+            'payment_method.in'       => 'The payment method is not valid.',
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'address_id'     => 'địa chỉ giao hàng',
-            'district'       => 'quận/huyện',
-            'ward'           => 'phường/xã',
-            'address_line'   => 'số nhà, tên đường',
-            'payment_method' => 'phương thức thanh toán',
-            'note'           => 'ghi chú',
+            'address_id'     => 'delivery address',
+            'district'       => 'district',
+            'ward'           => 'ward',
+            'address_line'   => 'street address',
+            'payment_method' => 'payment method',
+            'note'           => 'note',
         ];
     }
 }

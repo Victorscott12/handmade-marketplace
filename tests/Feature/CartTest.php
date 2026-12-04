@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesMarketplaceData;
 use Tests\TestCase;
 
-/** Kiểm thử giỏ hàng (TV4). Chạy: php artisan test --filter=CartTest */
+/** Cart tests (TV4). Run: php artisan test --filter=CartTest */
 class CartTest extends TestCase
 {
     use RefreshDatabase, CreatesMarketplaceData;
@@ -141,7 +141,7 @@ class CartTest extends TestCase
             ->assertOk()
             ->assertSee($shopA->name)
             ->assertSee($shopB->name)
-            ->assertSee('500.000 đ');   // 100.000 + 2 x 200.000 (tạm tính)
+            ->assertSee('500.000 đ');   // 100.000 + 2 x 200.000 (subtotal)
     }
 
     public function test_cart_page_flags_unavailable_item_and_blocks_checkout(): void
@@ -149,9 +149,9 @@ class CartTest extends TestCase
         $buyer = $this->makeUser();
         $product = $this->makeProduct(stock: 5);
         $this->cartOf($buyer)->items()->create(['product_id' => $product->id, 'quantity' => 3]);
-        $product->update(['stock' => 1]);   // người khác vừa mua bớt
+        $product->update(['stock' => 1]);   // someone else just bought some
 
-        $this->actingAs($buyer)->get(route('shop.cart.index'))->assertOk()->assertSee('Chỉ còn 1 sản phẩm');
+        $this->actingAs($buyer)->get(route('shop.cart.index'))->assertOk()->assertSee('Only 1 left in stock');
         $this->actingAs($buyer)->get(route('shop.checkout.show'))->assertRedirect(route('shop.cart.index'));
     }
 }

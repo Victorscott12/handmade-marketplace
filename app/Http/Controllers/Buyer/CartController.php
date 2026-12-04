@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** TV4: giỏ hàng (thêm / sửa số lượng / xóa), hiển thị gom theo từng người bán. */
+/** TV4: shopping cart (add / change quantity / remove), displayed grouped by seller. */
 class CartController extends Controller
 {
     public function __construct(private CartService $cart)
@@ -26,8 +26,8 @@ class CartController extends Controller
     }
 
     /**
-     * Thêm vào giỏ. Form ở trang chi tiết sản phẩm (TV3) gửi POST tới route('shop.cart.add') với:
-     *   product_id (bắt buộc), quantity (mặc định 1), buy_now=1 (tùy chọn: "Mua ngay" sang thẳng thanh toán).
+     * Add to cart. The form on the product detail page (TV3) POSTs to route('shop.cart.add') with:
+     *   product_id (required), quantity (default 1), buy_now=1 (optional: "Buy now" goes straight to checkout).
      */
     public function add(AddToCartRequest $request): RedirectResponse
     {
@@ -43,7 +43,7 @@ class CartController extends Controller
             return redirect()->route('shop.checkout.show');
         }
 
-        return back()->with('success', "Đã thêm \"{$product->name}\" vào giỏ hàng.");
+        return back()->with('success', "Added \"{$product->name}\" to your cart.");
     }
 
     public function update(UpdateCartItemRequest $request, CartItem $item): RedirectResponse
@@ -56,27 +56,27 @@ class CartController extends Controller
             return redirect()->route('shop.cart.index')->with('error', $e->getMessage());
         }
 
-        return redirect()->route('shop.cart.index')->with('success', 'Đã cập nhật số lượng.');
+        return redirect()->route('shop.cart.index')->with('success', 'Quantity updated.');
     }
 
     public function destroy(Request $request, CartItem $item): RedirectResponse
     {
         $this->authorizeItem($request, $item);
 
-        $name = $item->product->name ?? 'sản phẩm';
+        $name = $item->product->name ?? 'product';
         $item->delete();
 
-        return redirect()->route('shop.cart.index')->with('success', "Đã xóa \"{$name}\" khỏi giỏ hàng.");
+        return redirect()->route('shop.cart.index')->with('success', "Removed \"{$name}\" from your cart.");
     }
 
     public function clear(Request $request): RedirectResponse
     {
         $this->cart->cartFor($request->user())->items()->delete();
 
-        return redirect()->route('shop.cart.index')->with('success', 'Đã xóa toàn bộ giỏ hàng.');
+        return redirect()->route('shop.cart.index')->with('success', 'Cart cleared.');
     }
 
-    /** Chỉ chủ giỏ hàng mới được sửa/xóa dòng của giỏ đó (chống sửa giỏ người khác bằng cách đổi id trên URL). */
+    /** Only the cart owner may edit/remove its lines (prevents editing someone else's cart by changing the id in the URL). */
     private function authorizeItem(Request $request, CartItem $item): void
     {
         abort_unless($item->cart->user_id === $request->user()->id, 403);

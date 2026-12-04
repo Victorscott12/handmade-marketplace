@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Services\VnpayService;
 use PHPUnit\Framework\TestCase;
 
-/** Test thuần PHP (không cần DB/Laravel). Chạy: php artisan test --filter=VnpayServiceTest */
+/** Pure PHP tests (no DB/Laravel needed). Run: php artisan test --filter=VnpayServiceTest */
 class VnpayServiceTest extends TestCase
 {
     private function live(): VnpayService
@@ -33,11 +33,11 @@ class VnpayServiceTest extends TestCase
         $this->assertStringStartsWith('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?', $url);
         parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
 
-        $this->assertSame('15000000', $q['vnp_Amount']);         // VNPay yêu cầu nhân 100
+        $this->assertSame('15000000', $q['vnp_Amount']);         // VNPay requires multiplying by 100
         $this->assertSame('TESTCODE', $q['vnp_TmnCode']);
         $this->assertSame('VND', $q['vnp_CurrCode']);
         $this->assertSame('CO-20261126101010-AB12-1700000000', $q['vnp_TxnRef']);
-        $this->assertSame('thanh toan don hang', $q['vnp_OrderInfo']);   // đã bỏ dấu
+        $this->assertSame('thanh toan don hang', $q['vnp_OrderInfo']);   // diacritics stripped
         $this->assertTrue($svc->verifyReturn($q));
     }
 
@@ -72,9 +72,9 @@ class VnpayServiceTest extends TestCase
         $url = $svc->buildMockReturnUrl('http://x/return', 'CO-20261126101010-AB12-1', 5000, false);
         parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
 
-        $this->assertTrue($svc->verifyReturn($q));     // chữ ký đúng
-        $this->assertFalse($svc->isSuccess($q));       // nhưng giao dịch không thành công
-        $this->assertSame('Bạn đã hủy giao dịch.', $svc->describeResponseCode('24'));
+        $this->assertTrue($svc->verifyReturn($q));     // signature is valid
+        $this->assertFalse($svc->isSuccess($q));       // but the transaction did not succeed
+        $this->assertSame('You cancelled the transaction.', $svc->describeResponseCode('24'));
     }
 
     public function test_txn_ref_round_trip(): void

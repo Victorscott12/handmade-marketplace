@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Đơn hàng của tôi')
+@section('title', 'My orders')
 
 @push('styles')
     <link href="{{ asset('css/buyer.css') }}" rel="stylesheet">
@@ -11,20 +11,20 @@
 
 @section('content')
 @php
-    $tabs = ['' => 'Tất cả'] + Order::STATUS_LABELS;
+    $tabs = ['' => 'All'] + \App\Support\OrderLabels::STATUS_LABELS;
     $totalAll = $counts->sum();
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h4 fw-bold mb-0"><i class="bi bi-receipt text-brand"></i> Đơn hàng của tôi</h1>
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-receipt text-brand"></i> My orders</h1>
     <form method="GET" action="{{ route('shop.orders.index') }}" class="d-flex gap-2" role="search">
         @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
-        <input type="search" name="q" value="{{ $keyword }}" class="form-control form-control-sm" placeholder="Tìm theo mã đơn..." style="min-width: 220px">
+        <input type="search" name="q" value="{{ $keyword }}" class="form-control form-control-sm" placeholder="Search by order code..." style="min-width: 220px">
         <button class="btn btn-sm btn-brand"><i class="bi bi-search"></i></button>
     </form>
 </div>
 
-{{-- Tab lọc theo trạng thái --}}
+{{-- Status filter tabs --}}
 <ul class="nav nav-pills flex-nowrap overflow-auto pb-2 mb-3 gap-1">
     @foreach ($tabs as $key => $label)
         @php
@@ -72,24 +72,24 @@
                 </div>
             @endforeach
             @if ($moreItems > 0)
-                <div class="small text-muted">và {{ $moreItems }} sản phẩm khác...</div>
+                <div class="small text-muted">and {{ $moreItems }} more item(s)...</div>
             @endif
         </div>
 
         <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>Thành tiền: <span class="h6 fw-bold text-brand mb-0">{{ $order->total_formatted }}</span>
+            <div>Total: <span class="h6 fw-bold text-brand mb-0">{{ $order->total_formatted }}</span>
                 <span class="small text-muted ms-1">({{ OrderLabels::paymentMethod($order->payment_method) }})</span></div>
             <div class="d-flex flex-wrap gap-2">
                 @if ($payableVnpay && $vnpayMode !== 'off')
-                    <a href="{{ route('shop.payment.vnpay.start', $order->checkout_code) }}" class="btn btn-sm btn-brand">Thanh toán lại</a>
+                    <a href="{{ route('shop.payment.vnpay.start', $order->checkout_code) }}" class="btn btn-sm btn-brand">Pay again</a>
                 @endif
                 @if (in_array($order->status, [Order::STATUS_COMPLETED, Order::STATUS_CANCELLED], true))
                     <form method="POST" action="{{ route('shop.orders.reorder', $order) }}">
                         @csrf
-                        <button class="btn btn-sm btn-outline-brand"><i class="bi bi-arrow-repeat"></i> Mua lại</button>
+                        <button class="btn btn-sm btn-outline-brand"><i class="bi bi-arrow-repeat"></i> Buy again</button>
                     </form>
                 @endif
-                <a href="{{ route('shop.orders.show', $order) }}" class="btn btn-sm btn-outline-secondary">Xem chi tiết</a>
+                <a href="{{ route('shop.orders.show', $order) }}" class="btn btn-sm btn-outline-secondary">View details</a>
             </div>
         </div>
     </div>
@@ -98,9 +98,9 @@
         <div class="card-body">
             <i class="bi bi-inbox text-brand" style="font-size: 3.5rem"></i>
             <h2 class="h6 fw-bold mt-3">
-                @if ($status || $keyword) Không có đơn hàng phù hợp @else Bạn chưa có đơn hàng nào @endif
+                @if ($status || $keyword) No matching orders @else You have no orders yet @endif
             </h2>
-            <a href="{{ route('home') }}" class="btn btn-brand mt-2">Mua sắm ngay</a>
+            <a href="{{ route('home') }}" class="btn btn-brand mt-2">Start shopping</a>
         </div>
     </div>
 @endforelse

@@ -12,17 +12,17 @@ use PHPMailer\PHPMailer\Exception as MailException;
 use PHPMailer\PHPMailer\PHPMailer;
 
 /**
- * Gửi email đơn hàng bằng PHPMailer (TV4).
+ * Sends order emails with PHPMailer (TV4).
  *
- *  - MAIL_MAILER=smtp : gửi thật qua SMTP, dùng các dòng MAIL_* trong .env (đúng như README của nhóm)
- *  - mọi giá trị khác (mặc định "log"): KHÔNG gửi đi, chỉ ghi log và lưu bản HTML xem thử vào
- *    storage/app/private/mail-preview/ để demo mà không cần tài khoản email.
+ *  - MAIL_MAILER=smtp : really sends over SMTP, using the MAIL_* lines in .env (as in the team README)
+ *  - any other value (default "log"): does NOT send; it only logs and stores an HTML preview in
+ *    storage/app/private/mail-preview/ so you can demo without an email account.
  *
- * Lỗi gửi mail không bao giờ làm hỏng việc đặt hàng: chỉ ghi log và trả về false.
+ * A mail failure never breaks checkout: it is only logged and false is returned.
  */
 class OrderMailService
 {
-    /** Email xác nhận sau khi đặt hàng thành công (gộp tất cả đơn của lần checkout vào 1 email). */
+    /** Confirmation email after a successful checkout (all orders of the checkout in one email). */
     public function sendOrderConfirmation(User $buyer, Collection $orders): bool
     {
         if ($orders->isEmpty()) {
@@ -40,10 +40,10 @@ class OrderMailService
             'bank'   => config('checkout.bank'),
         ])->render();
 
-        return $this->deliver($buyer->email, $buyer->name, "[Handmade Market] Xác nhận đơn hàng {$checkoutCode}", $html);
+        return $this->deliver($buyer->email, $buyer->name, "[Handmade Market] Order confirmation {$checkoutCode}", $html);
     }
 
-    /** Email báo đơn đã hủy. */
+    /** Email telling the customer an order was cancelled. */
     public function sendOrderCancelled(Order $order): bool
     {
         $order->loadMissing(['items', 'shop', 'buyer']);
@@ -53,7 +53,7 @@ class OrderMailService
         return $this->deliver(
             $order->buyer->email,
             $order->buyer->name,
-            "[Handmade Market] Đơn hàng {$order->order_code} đã được hủy",
+            "[Handmade Market] Order {$order->order_code} has been cancelled",
             $html
         );
     }
@@ -78,20 +78,20 @@ class OrderMailService
 
             return true;
         } catch (MailException $e) {
-            Log::error('Gửi email thất bại: ' . $e->getMessage(), ['to' => $to, 'subject' => $subject]);
+            Log::error('Sending email failed: ' . $e->getMessage(), ['to' => $to, 'subject' => $subject]);
         } catch (\Throwable $e) {
-            Log::error('Lỗi khi gửi email: ' . $e->getMessage(), ['to' => $to, 'subject' => $subject]);
+            Log::error('Error while sending email: ' . $e->getMessage(), ['to' => $to, 'subject' => $subject]);
         }
 
         return false;
     }
 
-    /** Tạo đối tượng PHPMailer đã cấu hình SMTP theo .env. */
+    /** Build a PHPMailer instance configured for SMTP from .env. */
     public function makeMailer(): PHPMailer
     {
         $smtp = config('mail.mailers.smtp');
 
-        $mail = new PHPMailer(true);   // true = ném exception khi lỗi
+        $mail = new PHPMailer(true);   // true = throw exceptions on error
         $mail->isSMTP();
         $mail->CharSet  = PHPMailer::CHARSET_UTF8;
         $mail->Encoding = PHPMailer::ENCODING_BASE64;
@@ -106,12 +106,12 @@ class OrderMailService
         }
 
         if ($mail->Port === 465) {
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;          // Gmail cổng 465
+            $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;          // Gmail port 465
         } elseif (in_array($smtp['host'], ['127.0.0.1', 'localhost'], true)) {
-            $mail->SMTPSecure  = '';                                  // Mailpit/MailHog nội bộ không dùng TLS
+            $mail->SMTPSecure  = '';                                  // local Mailpit/MailHog does not use TLS
             $mail->SMTPAutoTLS = false;
         } else {
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;       // Gmail cổng 587
+            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;       // Gmail port 587
         }
 
         $mail->setFrom(config('mail.from.address'), config('mail.from.name'));
@@ -125,11 +125,11 @@ class OrderMailService
             $file = 'mail-preview/' . now()->format('Ymd-His') . '-' . Str::random(4) . '.html';
             Storage::disk('local')->put($file, $html);
 
-            Log::info("[MAIL giả lập] Gửi tới {$to} | {$subject} | bản xem thử: storage/app/private/{$file}");
+            Log::info("[MAIL simulated] To {$to} | {$subject} | preview: storage/app/private/{$file}");
 
             return true;
         } catch (\Throwable $e) {
-            Log::warning('Không ghi được email xem thử: ' . $e->getMessage());
+            Log::warning('Could not write the email preview: ' . $e->getMessage());
 
             return false;
         }

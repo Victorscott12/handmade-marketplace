@@ -12,12 +12,12 @@ use Illuminate\Support\Collection;
 use Tests\Concerns\CreatesMarketplaceData;
 use Tests\TestCase;
 
-/** Kiểm thử thanh toán: tách đơn theo shop, trừ kho, VNPay, email. Chạy: php artisan test --filter=CheckoutTest */
+/** Checkout tests: per-shop order split, stock deduction, VNPay, email. Run: php artisan test --filter=CheckoutTest */
 class CheckoutTest extends TestCase
 {
     use RefreshDatabase, CreatesMarketplaceData;
 
-    /** Giỏ có 2 shop: A = 150.000 (tính ship 30.000), B = 600.000 (miễn ship). */
+    /** Cart with 2 shops: A = 150.000 (30.000 shipping), B = 600.000 (free shipping). */
     private function buyerWithTwoShopCart(): array
     {
         $buyer = $this->makeUser();
@@ -40,14 +40,14 @@ class CheckoutTest extends TestCase
         [$buyer] = $this->buyerWithTwoShopCart();
 
         $this->actingAs($buyer)->get(route('shop.checkout.show'))
-            ->assertOk()->assertSee('Địa chỉ giao hàng')->assertSee('Phương thức thanh toán');
+            ->assertOk()->assertSee('Delivery address')->assertSee('Payment method');
     }
 
     public function test_cod_checkout_splits_orders_by_shop_and_updates_stock(): void
     {
         [$buyer, $a, $b] = $this->buyerWithTwoShopCart();
 
-        $response = $this->actingAs($buyer)->post(route('shop.checkout.place'), $this->newAddressPayload(['note' => 'Gói quà giúp mình']));
+        $response = $this->actingAs($buyer)->post(route('shop.checkout.place'), $this->newAddressPayload(['note' => 'Please gift-wrap it']));
 
         $orders = Order::orderBy('id')->get();
         $this->assertCount(2, $orders);
@@ -58,19 +58,19 @@ class CheckoutTest extends TestCase
         $orderB = $orders->firstWhere('shop_id', $b->shop_id);
 
         $this->assertSame(150000, $orderA->subtotal);
-        $this->assertSame(30000, $orderA->shipping_fee);       // dưới ngưỡng miễn ship
+        $this->assertSame(30000, $orderA->shipping_fee);       // below the free-shipping threshold
         $this->assertSame(180000, $orderA->total);
         $this->assertSame(600000, $orderB->subtotal);
-        $this->assertSame(0, $orderB->shipping_fee);           // từ 500.000 trở lên được miễn ship
+        $this->assertSame(0, $orderB->shipping_fee);           // 500.000 and above ships free
         $this->assertSame(Order::STATUS_PENDING, $orderA->status);
         $this->assertSame(Order::PAY_UNPAID, $orderA->payment_status);
         $this->assertStringContainsString('Số 1 Nguyễn Trãi, Phường Thanh Xuân, Hà Nội', $orderA->shipping_address);
-        $this->assertSame('Gói quà giúp mình', $orderA->note);
+        $this->assertSame('Please gift-wrap it', $orderA->note);
 
-        // snapshot dòng hàng
+        // order line snapshot
         $this->assertDatabaseHas('order_items', ['order_id' => $orderA->id, 'product_id' => $a->id, 'price' => 50000, 'quantity' => 3, 'subtotal' => 150000]);
 
-        // kho bị trừ, giỏ được dọn, có lịch sử + bản ghi thanh toán
+        // stock deducted, cart emptied, history + payment record created
         $this->assertSame(7, $a->fresh()->stock);
         $this->assertSame(2, $b->fresh()->stock);
         $this->assertDatabaseCount('cart_items', 0);
@@ -81,13 +81,13 @@ class CheckoutTest extends TestCase
     public function test_checkout_rolls_back_when_stock_is_not_enough(): void
     {
         [$buyer, $a, $b] = $this->buyerWithTwoShopCart();
-        $b->update(['stock' => 1]);   // giỏ đang giữ 2 cái
+        $b->update(['stock' => 1]);   // the cart holds 2
 
         $this->actingAs($buyer)->post(route('shop.checkout.place'), $this->newAddressPayload())
             ->assertRedirect(route('shop.cart.index'))->assertSessionHas('error');
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(10, $a->fresh()->stock);   // shop A không bị trừ kho dù lỗi nằm ở shop B
+        $this->assertSame(10, $a->fresh()->stock);   // shop A is not deducted even though the failure is in shop B
         $this->assertDatabaseCount('cart_items', 2);
     }
 
@@ -134,7 +134,7 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseHas('orders', ['user_id' => $buyer->id, 'receiver_name' => 'Mẹ', 'payment_method' => 'bank_transfer']);
         $this->assertStringContainsString('10 Bạch Đằng, Hải Châu, Đà Nẵng', Order::first()->shipping_address);
 
-        // đặt tiếp với địa chỉ mới + lưu vào sổ
+        // order again with a new address + save it to the address book
         $product = $this->makeProduct();
         $this->cartOf($buyer)->items()->create(['product_id' => $product->id, 'quantity' => 1]);
         $this->actingAs($buyer)->post(route('shop.checkout.place'), $this->newAddressPayload(['save_address' => 1]));
@@ -161,8 +161,8 @@ class CheckoutTest extends TestCase
 
         $this->actingAs($buyer)->post(route('shop.checkout.place'), $this->newAddressPayload());
 
-        $this->assertSame(1, $fake->calls);        // 1 email cho cả lần checkout
-        $this->assertSame(2, $fake->orderCount);   // gồm 2 đơn
+        $this->assertSame(1, $fake->calls);        // 1 email for the whole checkout
+        $this->assertSame(2, $fake->orderCount);   // covering 2 orders
     }
 
     public function test_confirmation_email_renders_and_is_logged_when_mailer_is_log(): void
@@ -179,7 +179,7 @@ class CheckoutTest extends TestCase
         ])->render();
 
         $this->assertStringContainsString($orders->first()->checkout_code, $html);
-        $this->assertStringContainsString('Thông tin chuyển khoản', $html);
+        $this->assertStringContainsString('Bank transfer details', $html);
     }
 
     public function test_success_page_is_only_visible_to_owner(): void
@@ -188,7 +188,7 @@ class CheckoutTest extends TestCase
         $this->actingAs($buyer)->post(route('shop.checkout.place'), $this->newAddressPayload(['payment_method' => 'bank_transfer']));
         $code = Order::first()->checkout_code;
 
-        $this->actingAs($buyer)->get(route('shop.checkout.success', $code))->assertOk()->assertSee($code)->assertSee('Chuyển khoản');
+        $this->actingAs($buyer)->get(route('shop.checkout.success', $code))->assertOk()->assertSee($code)->assertSee('Bank transfer');
         $this->actingAs($this->makeUser())->get(route('shop.checkout.success', $code))->assertNotFound();
     }
 
@@ -222,10 +222,10 @@ class CheckoutTest extends TestCase
         $vnpay = app(VnpayService::class);
         $this->assertSame(VnpayService::MODE_MOCK, $vnpay->mode());
 
-        // start -> chuyển sang trang giả lập
+        // start -> redirects to the mock page
         $this->actingAs($buyer)->get(route('shop.payment.vnpay.start', $code))->assertRedirectContains('/payment/vnpay/mock');
 
-        // VNPay (giả lập) trả kết quả thành công, đã ký
+        // VNPay (mock) returns a successful, signed result
         $url = $vnpay->buildMockReturnUrl(route('shop.payment.vnpay.return'), $vnpay->makeTxnRef($code), $total, true);
         $this->actingAs($buyer)->get($url)->assertRedirect(route('shop.checkout.success', $code))->assertSessionHas('success');
 
@@ -233,7 +233,7 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseHas('payments', ['method' => 'vnpay', 'status' => 'success']);
         $this->assertDatabaseCount('payments', 2);
 
-        // gọi lại cùng URL (F5) không tạo thêm lịch sử
+        // hitting the same URL again (F5) adds no extra history
         $historyCount = \App\Models\OrderStatusHistory::count();
         $this->actingAs($buyer)->get($url);
         $this->assertSame($historyCount, \App\Models\OrderStatusHistory::count());
@@ -249,11 +249,11 @@ class CheckoutTest extends TestCase
         $vnpay = app(VnpayService::class);
         $returnUrl = route('shop.payment.vnpay.return');
 
-        // sửa số tiền sau khi ký => sai chữ ký
+        // changing the amount after signing => wrong signature
         $tampered = str_replace('vnp_Amount=' . ($total * 100), 'vnp_Amount=100', $vnpay->buildMockReturnUrl($returnUrl, $vnpay->makeTxnRef($code), $total, true));
         $this->actingAs($buyer)->get($tampered)->assertRedirect(route('shop.orders.index'))->assertSessionHas('error');
 
-        // chữ ký đúng nhưng số tiền không khớp đơn
+        // valid signature but the amount does not match the order
         $wrongAmount = $vnpay->buildMockReturnUrl($returnUrl, $vnpay->makeTxnRef($code), 1000, true);
         $this->actingAs($buyer)->get($wrongAmount)->assertSessionHas('error');
 
@@ -272,7 +272,7 @@ class CheckoutTest extends TestCase
         $this->actingAs($buyer)->get($url)->assertSessionHas('error');
 
         $this->assertSame(2, Order::where('payment_status', Order::PAY_FAILED)->count());
-        // vẫn thanh toán lại được
+        // paying again is still possible
         $this->actingAs($buyer)->get(route('shop.payment.vnpay.start', $code))->assertRedirectContains('/payment/vnpay/mock');
     }
 

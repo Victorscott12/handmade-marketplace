@@ -8,16 +8,17 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\OrderLabels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Đổi trạng thái đơn hàng (TV4 viết, TV2 và TV5 có thể gọi lại).
+ * Order status changes (written by TV4; TV2 and TV5 can call it too).
  *
  *   app(OrderService::class)->transition($order, Order::STATUS_CONFIRMED, auth()->user());
  *
- * Hàm này lo đủ: kiểm tra luồng hợp lệ, ghi lịch sử, hoàn kho khi hủy,
- * cộng sold_count và ghi nhận thu tiền COD khi hoàn thành.
+ * It handles everything: validates the flow, writes history, restocks on cancel,
+ * increments sold_count and records COD payment on completion.
  */
 class OrderService
 {
@@ -30,13 +31,13 @@ class OrderService
         ?string $cancelReason = null
     ): Order {
         return DB::transaction(function () use ($order, $to, $actor, $note, $cancelReason) {
-            // Khóa dòng đơn: người mua hủy và người bán xác nhận cùng lúc thì chỉ một bên thắng.
+            // Lock the order row: if the buyer cancels and the seller confirms at the same time, only one wins.
             $locked = Order::with('items')->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if (! $locked->canTransitionTo($to)) {
-                $from = $locked->status_label;
-                $target = Order::STATUS_LABELS[$to] ?? $to;
-                throw new CheckoutException("Không thể chuyển đơn từ \"{$from}\" sang \"{$target}\".");
+                $from = OrderLabels::status($locked->status);
+                $target = OrderLabels::status($to);
+                throw new CheckoutException("Cannot change the order from \"{$from}\" to \"{$target}\".");
             }
 
             $update = ['status' => $to];
@@ -45,10 +46,10 @@ class OrderService
                 $update['cancel_reason'] = $cancelReason;
                 $this->restock($locked);
 
-                // Đã trả tiền thì ghi nhận cần hoàn; chưa trả thì đóng các giao dịch đang chờ.
+                // If already paid, mark for refund; otherwise close the pending payments.
                 if ($locked->payment_status === Order::PAY_PAID) {
                     $update['payment_status'] = Order::PAY_REFUNDED;
-                    $note = ($note ? $note . ' ' : '') . 'Đơn đã thanh toán nên sẽ được hoàn tiền.';
+                    $note = ($note ? $note . ' ' : '') . 'The order was already paid, so it will be refunded.';
                 } else {
                     $locked->payments()->where('status', Payment::STATUS_PENDING)
                         ->update(['status' => Payment::STATUS_FAILED]);
@@ -62,7 +63,7 @@ class OrderService
                     }
                 }
 
-                // COD: giao thành công tức là đã thu tiền.
+                // COD: a successful delivery means the cash was collected.
                 if ($locked->payment_method === Order::PAYMENT_COD && $locked->payment_status !== Order::PAY_PAID) {
                     $update['payment_status'] = Order::PAY_PAID;
                     $locked->payments()->where('status', Payment::STATUS_PENDING)
@@ -75,7 +76,7 @@ class OrderService
             OrderStatusHistory::create([
                 'order_id'   => $locked->id,
                 'status'     => $to,
-                'note'       => $note ?: 'Trạng thái đơn: ' . (Order::STATUS_LABELS[$to] ?? $to),
+                'note'       => $note ?: 'Order status: ' . OrderLabels::status($to),
                 'changed_by' => $actor?->id,
             ]);
 
@@ -84,7 +85,7 @@ class OrderService
     }
 
     /**
-     * Người mua tự hủy: chỉ được khi đơn còn "Chờ xác nhận".
+     * Buyer cancellation: only allowed while the order is still "Pending".
      *
      * @throws CheckoutException
      */
@@ -94,21 +95,21 @@ class OrderService
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->user_id !== $buyer->id) {
-                throw new CheckoutException('Bạn không có quyền hủy đơn này.');
+                throw new CheckoutException('You are not allowed to cancel this order.');
             }
 
             if (! $locked->canBeCancelledByBuyer()) {
-                throw new CheckoutException('Đơn hàng đã được người bán xử lý nên không thể hủy. Vui lòng liên hệ cửa hàng.');
+                throw new CheckoutException('The seller has already processed this order, so it can no longer be cancelled. Please contact the shop.');
             }
 
-            return $this->transition($locked, Order::STATUS_CANCELLED, $buyer, 'Khách hàng hủy đơn: ' . $reason . '.', $reason);
+            return $this->transition($locked, Order::STATUS_CANCELLED, $buyer, 'Cancelled by customer: ' . $reason . '.', $reason);
         });
     }
 
     /**
-     * VNPay báo thanh toán thành công cho cả lần checkout (có thể nhiều đơn).
+     * VNPay reported a successful payment for the whole checkout (possibly several orders).
      *
-     * @return Collection<int, Order> các đơn vừa được cập nhật
+     * @return Collection<int, Order> the orders just updated
      */
     public function markCheckoutPaid(string $checkoutCode, int $userId, string $transactionNo, array $payload): Collection
     {
@@ -119,7 +120,7 @@ class OrderService
                 ->lockForUpdate()->get();
 
             foreach ($orders as $order) {
-                // Idempotent: VNPay có thể gọi lại, đơn đã trả hoặc đã hủy thì bỏ qua.
+                // Idempotent: VNPay may call back again; orders already paid or cancelled are skipped.
                 if ($order->payment_status === Order::PAY_PAID || $order->status === Order::STATUS_CANCELLED) {
                     continue;
                 }
@@ -140,7 +141,7 @@ class OrderService
                 OrderStatusHistory::create([
                     'order_id' => $order->id,
                     'status'   => $order->status,
-                    'note'     => "Thanh toán VNPay thành công (mã giao dịch {$transactionNo}).",
+                    'note'     => "VNPay payment successful (transaction {$transactionNo}).",
                 ]);
 
                 $updated->push($order->fresh());
@@ -150,7 +151,7 @@ class OrderService
         });
     }
 
-    /** VNPay báo thất bại / khách hủy thanh toán: đơn vẫn giữ, khách có thể thanh toán lại. */
+    /** VNPay reported a failure / the customer cancelled the payment: the order stays and can be paid again. */
     public function markCheckoutPaymentFailed(string $checkoutCode, int $userId, array $payload): void
     {
         DB::transaction(function () use ($checkoutCode, $userId, $payload) {
@@ -171,13 +172,13 @@ class OrderService
                 OrderStatusHistory::create([
                     'order_id' => $order->id,
                     'status'   => $order->status,
-                    'note'     => 'Thanh toán VNPay chưa hoàn tất. Bạn có thể thanh toán lại.',
+                    'note'     => 'VNPay payment was not completed. You can pay again.',
                 ]);
             }
         });
     }
 
-    /** Trả hàng về kho khi đơn bị hủy. */
+    /** Return the items to stock when an order is cancelled. */
     private function restock(Order $order): void
     {
         foreach ($order->items as $item) {

@@ -4,7 +4,7 @@ namespace App\Exceptions;
 
 use RuntimeException;
 
-/** Lỗi nghiệp vụ khi đặt hàng/hủy đơn (hết hàng, đơn đã đổi trạng thái...). Message hiển thị thẳng cho khách. */
+/** Business-rule error when placing/cancelling an order (out of stock, order already changed state...). The message is shown directly to the customer. */
 class CheckoutException extends RuntimeException
 {
 }

@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Sổ địa chỉ')
+@section('title', 'Address book')
 
 @push('styles')
     <link href="{{ asset('css/buyer.css') }}" rel="stylesheet">
 @endpush
 
 @section('content')
-<h1 class="h4 fw-bold mb-4"><i class="bi bi-geo-alt text-brand"></i> Sổ địa chỉ giao hàng</h1>
+<h1 class="h4 fw-bold mb-4"><i class="bi bi-geo-alt text-brand"></i> Delivery address book</h1>
 
 <div class="row g-4">
     <div class="col-lg-7">
@@ -18,7 +18,7 @@
                         <div>
                             <div class="fw-semibold">{{ $address->receiver_name }}
                                 <span class="text-muted fw-normal">· {{ $address->receiver_phone }}</span>
-                                @if ($address->is_default)<span class="badge text-bg-warning ms-1">Mặc định</span>@endif
+                                @if ($address->is_default)<span class="badge text-bg-warning ms-1">Default</span>@endif
                             </div>
                             <div class="small text-muted">{{ \App\Services\CheckoutService::formatAddress($address->toArray()) }}</div>
                         </div>
@@ -27,12 +27,12 @@
                                 <form method="POST" action="{{ route('shop.addresses.default', $address) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button class="btn btn-sm btn-outline-secondary">Đặt mặc định</button>
+                                    <button class="btn btn-sm btn-outline-secondary">Set as default</button>
                                 </form>
                             @endunless
-                            <a href="{{ route('shop.addresses.edit', $address) }}" class="btn btn-sm btn-outline-brand">Sửa</a>
+                            <a href="{{ route('shop.addresses.edit', $address) }}" class="btn btn-sm btn-outline-brand">Edit</a>
                             <form method="POST" action="{{ route('shop.addresses.destroy', $address) }}"
-                                  onsubmit="return confirm('Xóa địa chỉ này?')">
+                                  onsubmit="return confirm('Delete this address?')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
@@ -44,7 +44,7 @@
         @empty
             <div class="card shadow-sm text-center py-4">
                 <div class="card-body text-muted"><i class="bi bi-geo-alt" style="font-size: 2.5rem"></i>
-                    <p class="mb-0 mt-2">Bạn chưa lưu địa chỉ nào. Thêm địa chỉ để thanh toán nhanh hơn.</p></div>
+                    <p class="mb-0 mt-2">You have not saved any address yet. Add one to check out faster.</p></div>
             </div>
         @endforelse
     </div>
@@ -52,9 +52,9 @@
     <div class="col-lg-5">
         <div class="card shadow-sm">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Thêm địa chỉ mới</h2>
+                <h2 class="h6 fw-bold mb-3">Add a new address</h2>
                 @include('buyer.addresses._form', [
-                    'action' => route('shop.addresses.store'), 'method' => 'POST', 'address' => null, 'submitLabel' => 'Lưu địa chỉ',
+                    'action' => route('shop.addresses.store'), 'method' => 'POST', 'address' => null, 'submitLabel' => 'Save address',
                 ])
             </div>
         </div>

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** TV4: sổ địa chỉ giao hàng của người mua (thêm / sửa / xóa / đặt mặc định). */
+/** TV4: the buyer's address book (add / edit / delete / set default). */
 class AddressController extends Controller
 {
     public function index(Request $request): View
@@ -36,7 +36,7 @@ class AddressController extends Controller
             $user->addresses()->create($this->payload($request) + ['is_default' => $isDefault]);
         });
 
-        return redirect()->route('shop.addresses.index')->with('success', 'Đã thêm địa chỉ mới.');
+        return redirect()->route('shop.addresses.index')->with('success', 'Address added.');
     }
 
     public function edit(Request $request, Address $address): View
@@ -59,7 +59,7 @@ class AddressController extends Controller
             $address->fill($this->payload($request))->save();
         });
 
-        return redirect()->route('shop.addresses.index')->with('success', 'Đã cập nhật địa chỉ.');
+        return redirect()->route('shop.addresses.index')->with('success', 'Address updated.');
     }
 
     public function destroy(Request $request, Address $address): RedirectResponse
@@ -70,13 +70,13 @@ class AddressController extends Controller
             $wasDefault = $address->is_default;
             $address->delete();
 
-            // Xóa địa chỉ mặc định thì chuyển mặc định sang địa chỉ mới nhất còn lại.
+            // If the default address is deleted, the newest remaining address becomes the default.
             if ($wasDefault) {
                 $request->user()->addresses()->latest('id')->first()?->update(['is_default' => true]);
             }
         });
 
-        return redirect()->route('shop.addresses.index')->with('success', 'Đã xóa địa chỉ.');
+        return redirect()->route('shop.addresses.index')->with('success', 'Address deleted.');
     }
 
     public function setDefault(Request $request, Address $address): RedirectResponse
@@ -88,7 +88,7 @@ class AddressController extends Controller
             $address->update(['is_default' => true]);
         });
 
-        return back()->with('success', 'Đã đặt làm địa chỉ mặc định.');
+        return back()->with('success', 'Default address updated.');
     }
 
     private function payload(Request $request): array

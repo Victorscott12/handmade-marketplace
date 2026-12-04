@@ -1,21 +1,21 @@
 <?php
 
 /**
- * Cấu hình giỏ hàng / thanh toán / đơn hàng (TV4).
- * KHÔNG điền thông tin cá nhân ở đây. Điền trong file .env của máy bạn
- * (xem khối "TV4" trong .env.example). File .env không được commit.
+ * Cart / payment / order configuration (TV4).
+ * Do NOT put personal information here. Fill it in the .env file on your machine
+ * (see the "TV4" block in .env.example). The .env file is never committed.
  */
 return [
 
-    // ---------- 1. PHÍ VẬN CHUYỂN (mỗi shop tính riêng, đơn vị: đồng) ----------
+    // ---------- 1. SHIPPING (calculated per shop, unit: VND) ----------
     'shipping' => [
-        'fee'            => (int) env('SHIPPING_FEE', 30000),             // phí ship mỗi đơn (đồng)
-        'free_threshold' => (int) env('SHIPPING_FREE_THRESHOLD', 500000), // đơn từ mức này được miễn phí ship
+        'fee'            => (int) env('SHIPPING_FEE', 30000),             // shipping fee per order (VND)
+        'free_threshold' => (int) env('SHIPPING_FREE_THRESHOLD', 500000), // orders at or above this amount ship free
     ],
 
     'max_quantity_per_item' => 99,
 
-    // ---------- 2. CHUYỂN KHOẢN NGÂN HÀNG (hiện mã QR VietQR) ----------
+    // ---------- 2. BANK TRANSFER (shows a VietQR code) ----------
     'bank' => [
         'bank_id'      => env('BANK_ID', 'MB'),
         'bank_name'    => env('BANK_NAME', 'MB Bank'),
@@ -24,7 +24,7 @@ return [
     ],
 
     // ---------- 3. VNPAY SANDBOX ----------
-    // Để trống VNPAY_TMN_CODE trong .env thì chạy cổng GIẢ LẬP (chỉ khi APP_DEBUG=true).
+    // Leave VNPAY_TMN_CODE empty in .env to use the MOCK gateway (only when APP_DEBUG=true).
     'vnpay' => [
         'tmn_code'       => env('VNPAY_TMN_CODE'),
         'hash_secret'    => env('VNPAY_HASH_SECRET'),
@@ -32,7 +32,7 @@ return [
         'expire_minutes' => 15,
     ],
 
-    // 34 tỉnh/thành sau sắp xếp từ 01/07/2025 (gợi ý khi nhập địa chỉ)
+    // The 34 provinces/cities since the 01/07/2025 reorganisation (address suggestions)
     'provinces' => [
         'Hà Nội', 'TP. Hồ Chí Minh', 'Hải Phòng', 'Đà Nẵng', 'Cần Thơ', 'Huế',
         'An Giang', 'Bắc Ninh', 'Cà Mau', 'Cao Bằng', 'Đắk Lắk', 'Điện Biên',

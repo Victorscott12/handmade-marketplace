@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Giỏ hàng')
+@section('title', 'Shopping cart')
 
 @push('styles')
     <link href="{{ asset('css/buyer.css') }}" rel="stylesheet">
@@ -14,13 +14,13 @@
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="h4 fw-bold mb-0"><i class="bi bi-bag text-brand"></i> Giỏ hàng
+    <h1 class="h4 fw-bold mb-0"><i class="bi bi-bag text-brand"></i> Shopping cart
         @if ($summary['item_count'] > 0)
-            <span class="text-muted fs-6 fw-normal">({{ $summary['item_count'] }} sản phẩm)</span>
+            <span class="text-muted fs-6 fw-normal">({{ $summary['item_count'] }} {{ \Illuminate\Support\Str::plural('item', $summary['item_count']) }})</span>
         @endif
     </h1>
     <a href="{{ Route::has('products.index') ? route('products.index') : route('home') }}" class="btn btn-outline-brand btn-sm">
-        <i class="bi bi-arrow-left"></i> Tiếp tục mua sắm
+        <i class="bi bi-arrow-left"></i> Continue shopping
     </a>
 </div>
 
@@ -28,14 +28,14 @@
     <div class="card shadow-sm text-center py-5">
         <div class="card-body">
             <i class="bi bi-bag-heart text-brand" style="font-size: 4rem"></i>
-            <h2 class="h5 fw-bold mt-3">Giỏ hàng của bạn đang trống</h2>
-            <p class="text-muted">Hãy khám phá những món thủ công độc đáo từ các nghệ nhân Việt.</p>
-            <a href="{{ route('home') }}" class="btn btn-brand">Khám phá sản phẩm</a>
+            <h2 class="h5 fw-bold mt-3">Your cart is empty</h2>
+            <p class="text-muted">Discover unique handmade pieces from Vietnamese artisans.</p>
+            <a href="{{ route('home') }}" class="btn btn-brand">Browse products</a>
         </div>
     </div>
 @else
 <div class="row g-4">
-    {{-- ============ DANH SÁCH, GOM THEO TỪNG NGƯỜI BÁN ============ --}}
+    {{-- ============ ITEMS, GROUPED BY SELLER ============ --}}
     <div class="col-lg-8">
         @foreach ($summary['groups'] as $group)
             <div class="card shadow-sm cart-shop-card mb-3">
@@ -47,7 +47,7 @@
                             {{ $group['shop']->name }}
                         @endif
                     </span>
-                    <span class="small text-muted">Giao riêng một đơn</span>
+                    <span class="small text-muted">Shipped as a separate order</span>
                 </div>
 
                 <div class="list-group list-group-flush">
@@ -74,33 +74,33 @@
                                     @if ($item->issue)
                                         <div class="small text-danger mt-1"><i class="bi bi-exclamation-triangle-fill"></i> {{ $item->issue }}</div>
                                     @elseif ($product->stock <= 5)
-                                        <div class="small text-warning-emphasis mt-1">Chỉ còn {{ $product->stock }} sản phẩm</div>
+                                        <div class="small text-warning-emphasis mt-1">Only {{ $product->stock }} left</div>
                                     @endif
                                 </div>
                                 <div class="col-12 col-sm-auto d-flex align-items-center justify-content-between gap-3">
                                     @if ($product->trashed() || $product->status !== \App\Models\Product::STATUS_ACTIVE)
-                                        <span class="text-muted small">Không còn bán</span>
+                                        <span class="text-muted small">No longer available</span>
                                     @else
                                         <form method="POST" action="{{ route('shop.cart.update', $item) }}" class="qty-form">
                                             @csrf
                                             @method('PATCH')
                                             <div class="input-group input-group-sm qty-group">
-                                                <button type="button" class="btn btn-outline-secondary" data-step="-1" aria-label="Giảm">−</button>
+                                                <button type="button" class="btn btn-outline-secondary" data-step="-1" aria-label="Decrease">−</button>
                                                 <input type="number" name="quantity" value="{{ $item->quantity }}" min="1" max="{{ $maxQty }}"
-                                                       class="form-control" aria-label="Số lượng">
-                                                <button type="button" class="btn btn-outline-secondary" data-step="1" aria-label="Tăng">+</button>
+                                                       class="form-control" aria-label="Quantity">
+                                                <button type="button" class="btn btn-outline-secondary" data-step="1" aria-label="Increase">+</button>
                                             </div>
-                                            <noscript><button class="btn btn-sm btn-outline-brand mt-1">Cập nhật</button></noscript>
+                                            <noscript><button class="btn btn-sm btn-outline-brand mt-1">Update</button></noscript>
                                         </form>
                                     @endif
 
                                     <div class="text-end" style="min-width: 110px">
                                         <div class="fw-bold">{{ OrderLabels::money($item->subtotal) }}</div>
                                         <form method="POST" action="{{ route('shop.cart.destroy', $item) }}" class="d-inline"
-                                              onsubmit="return confirm('Xóa sản phẩm này khỏi giỏ hàng?')">
+                                              onsubmit="return confirm('Remove this item from your cart?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button class="btn btn-link btn-sm text-danger p-0 text-decoration-none"><i class="bi bi-trash"></i> Xóa</button>
+                                            <button class="btn btn-link btn-sm text-danger p-0 text-decoration-none"><i class="bi bi-trash"></i> Remove</button>
                                         </form>
                                     </div>
                                 </div>
@@ -112,29 +112,29 @@
                 <div class="card-footer bg-white small d-flex flex-wrap justify-content-between gap-2">
                     <span class="text-muted">
                         @if ($group['shipping'] === 0)
-                            <i class="bi bi-truck text-success"></i> Được miễn phí vận chuyển
+                            <i class="bi bi-truck text-success"></i> Free shipping applied
                         @else
-                            <i class="bi bi-truck"></i> Mua thêm <strong>{{ OrderLabels::money($threshold - $group['subtotal']) }}</strong> để miễn phí vận chuyển
+                            <i class="bi bi-truck"></i> Spend <strong>{{ OrderLabels::money($threshold - $group['subtotal']) }}</strong> more for free shipping
                         @endif
                     </span>
-                    <span>Tạm tính shop: <strong>{{ OrderLabels::money($group['subtotal']) }}</strong>
-                        · Ship: <strong>{{ $group['shipping'] === 0 ? 'Miễn phí' : OrderLabels::money($group['shipping']) }}</strong></span>
+                    <span>Shop subtotal: <strong>{{ OrderLabels::money($group['subtotal']) }}</strong>
+                        · Shipping: <strong>{{ $group['shipping'] === 0 ? 'Free' : OrderLabels::money($group['shipping']) }}</strong></span>
                 </div>
             </div>
         @endforeach
 
-        <form method="POST" action="{{ route('shop.cart.clear') }}" onsubmit="return confirm('Xóa toàn bộ giỏ hàng?')">
+        <form method="POST" action="{{ route('shop.cart.clear') }}" onsubmit="return confirm('Clear your entire cart?')">
             @csrf
             @method('DELETE')
-            <button class="btn btn-link text-muted btn-sm text-decoration-none"><i class="bi bi-x-circle"></i> Xóa toàn bộ giỏ hàng</button>
+            <button class="btn btn-link text-muted btn-sm text-decoration-none"><i class="bi bi-x-circle"></i> Clear cart</button>
         </form>
     </div>
 
-    {{-- ============ TÓM TẮT ============ --}}
+    {{-- ============ SUMMARY ============ --}}
     <div class="col-lg-4">
         <div class="card shadow-sm summary-sticky">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Tóm tắt đơn hàng</h2>
+                <h2 class="h6 fw-bold mb-3">Order summary</h2>
 
                 @foreach ($summary['groups'] as $group)
                     <div class="d-flex justify-content-between small text-muted">
@@ -143,27 +143,27 @@
                     </div>
                 @endforeach
                 <hr>
-                <div class="d-flex justify-content-between mb-1"><span>Tạm tính</span><span>{{ OrderLabels::money($summary['subtotal']) }}</span></div>
+                <div class="d-flex justify-content-between mb-1"><span>Subtotal</span><span>{{ OrderLabels::money($summary['subtotal']) }}</span></div>
                 <div class="d-flex justify-content-between mb-1">
-                    <span>Phí vận chuyển</span>
-                    <span>{{ $summary['shipping'] === 0 ? 'Miễn phí' : OrderLabels::money($summary['shipping']) }}</span>
+                    <span>Shipping</span>
+                    <span>{{ $summary['shipping'] === 0 ? 'Free' : OrderLabels::money($summary['shipping']) }}</span>
                 </div>
                 <hr>
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="fw-bold">Tổng cộng</span>
+                    <span class="fw-bold">Total</span>
                     <span class="h5 fw-bold text-brand mb-0">{{ OrderLabels::money($summary['total']) }}</span>
                 </div>
 
                 @if ($summary['has_issues'])
                     <div class="alert alert-danger small py-2"><i class="bi bi-exclamation-triangle-fill"></i>
-                        Có sản phẩm không mua được. Hãy giảm số lượng hoặc xóa chúng để tiếp tục.</div>
-                    <button class="btn btn-brand w-100" disabled>Tiến hành thanh toán</button>
+                        Some items cannot be purchased. Reduce the quantity or remove them to continue.</div>
+                    <button class="btn btn-brand w-100" disabled>Proceed to checkout</button>
                 @else
-                    <a href="{{ route('shop.checkout.show') }}" class="btn btn-brand w-100 btn-lg">Tiến hành thanh toán</a>
+                    <a href="{{ route('shop.checkout.show') }}" class="btn btn-brand w-100 btn-lg">Proceed to checkout</a>
                 @endif
 
                 <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle"></i>
-                    Sản phẩm của mỗi nghệ nhân được tách thành một đơn riêng để họ chủ động xác nhận và giao hàng.</p>
+                    Items from each artisan are split into a separate order so they can confirm and ship it themselves.</p>
             </div>
         </div>
     </div>
@@ -179,7 +179,7 @@ document.querySelectorAll('.qty-form').forEach(function (form) {
 
     function submitSoon() {
         clearTimeout(timer);
-        timer = setTimeout(function () { form.submit(); }, 450);   // chờ khách bấm xong rồi mới gửi
+        timer = setTimeout(function () { form.submit(); }, 450);   // wait until the customer stops clicking before submitting
     }
 
     form.querySelectorAll('[data-step]').forEach(function (btn) {

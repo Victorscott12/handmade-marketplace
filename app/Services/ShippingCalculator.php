@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-/** Tính phí ship cho MỘT đơn (một shop). Thuần PHP, không phụ thuộc DB nên dễ kiểm thử. */
+/** Computes the shipping fee for ONE order (one shop). Pure PHP, no DB dependency, so it is easy to test. */
 class ShippingCalculator
 {
     public static function fee(int $subtotal, ?int $flatFee = null, ?int $freeThreshold = null): int

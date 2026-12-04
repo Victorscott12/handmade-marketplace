@@ -13,11 +13,11 @@ use App\Services\ShippingCalculator;
 use Illuminate\Database\Seeder;
 
 /**
- * TV4: đơn hàng mẫu ở đủ các trạng thái cho buyer@example.com, để chụp ảnh báo cáo / demo
- * trang "Đơn hàng của tôi" mà không phải đặt tay từng đơn.
+ * TV4: sample orders in every status for buyer@example.com, for report screenshots / demoing
+ * the "My orders" page without placing each order by hand.
  *
- * Chạy SAU DatabaseSeeder:  php artisan db:seed --class=OrderDemoSeeder
- * (Chạy lại nhiều lần sẽ sinh thêm đơn; muốn sạch thì migrate:fresh --seed rồi chạy lại.)
+ * Run AFTER DatabaseSeeder:  php artisan db:seed --class=OrderDemoSeeder
+ * (Running it again creates more orders; for a clean slate run migrate:fresh --seed first.)
  */
 class OrderDemoSeeder extends Seeder
 {
@@ -27,7 +27,7 @@ class OrderDemoSeeder extends Seeder
         $products = Product::where('status', Product::STATUS_ACTIVE)->orderBy('id')->get();
 
         if (! $buyer || $products->count() < 4) {
-            $this->command?->warn('Chưa có buyer@example.com hoặc sản phẩm mẫu. Hãy chạy `php artisan migrate:fresh --seed` trước.');
+            $this->command?->warn('buyer@example.com or the sample products are missing. Run `php artisan migrate:fresh --seed` first.');
 
             return;
         }
@@ -37,23 +37,23 @@ class OrderDemoSeeder extends Seeder
             'district' => '', 'ward' => 'Phường Thanh Xuân', 'address_line' => '12 Khuất Duy Tiến',
         ];
 
-        // [index sản phẩm, số lượng, trạng thái, phương thức, trạng thái thanh toán, ghi chú hủy, số ngày trước]
+        // [product index + quantity pairs, status, method, payment status, cancel reason, days ago]
         $scenarios = [
             [[0, 1], Order::STATUS_PENDING,   Order::PAYMENT_COD,           Order::PAY_UNPAID,   null, 0],
             [[1, 2], Order::STATUS_CONFIRMED, Order::PAYMENT_BANK_TRANSFER, Order::PAY_PAID,     null, 1],
             [[2, 3, 3, 2], Order::STATUS_SHIPPING, Order::PAYMENT_VNPAY,    Order::PAY_PAID,     null, 3],
             [[4, 2], Order::STATUS_COMPLETED, Order::PAYMENT_COD,           Order::PAY_PAID,     null, 8],
-            [[5, 1], Order::STATUS_CANCELLED, Order::PAYMENT_COD,           Order::PAY_UNPAID,   'Đặt nhầm sản phẩm', 5],
+            [[5, 1], Order::STATUS_CANCELLED, Order::PAYMENT_COD,           Order::PAY_UNPAID,   'Ordered the wrong product', 5],
         ];
 
         foreach ($scenarios as [$lines, $status, $method, $payStatus, $cancelReason, $daysAgo]) {
             $this->makeOrder($buyer, $address, $products, $lines, $status, $method, $payStatus, $cancelReason, $daysAgo);
         }
 
-        $this->command?->info('Đã tạo ' . count($scenarios) . ' đơn hàng mẫu cho buyer@example.com.');
+        $this->command?->info('Created ' . count($scenarios) . ' sample orders for buyer@example.com.');
     }
 
-    /** $lines là dãy phẳng [chỉ_số_sản_phẩm, số_lượng, chỉ_số_sản_phẩm, số_lượng, ...] */
+    /** $lines is a flat list [product_index, quantity, product_index, quantity, ...] */
     private function makeOrder(User $buyer, array $address, $products, array $lines, string $status, string $method,
                                string $payStatus, ?string $cancelReason, int $daysAgo): void
     {
@@ -100,7 +100,7 @@ class OrderDemoSeeder extends Seeder
             'paid_at' => $payStatus === Order::PAY_PAID ? $when : null,
         ]);
 
-        // Lịch sử trạng thái đi dần tới trạng thái hiện tại
+        // Status history walking up to the current status
         $path = match ($status) {
             Order::STATUS_PENDING   => [Order::STATUS_PENDING],
             Order::STATUS_CONFIRMED => [Order::STATUS_PENDING, Order::STATUS_CONFIRMED],
@@ -109,11 +109,11 @@ class OrderDemoSeeder extends Seeder
             default                 => [Order::STATUS_PENDING, Order::STATUS_CANCELLED],
         };
         $notes = [
-            Order::STATUS_PENDING   => 'Đặt hàng thành công, chờ người bán xác nhận.',
-            Order::STATUS_CONFIRMED => 'Người bán đã xác nhận và đang chuẩn bị hàng.',
-            Order::STATUS_SHIPPING  => 'Đơn đã được bàn giao cho đơn vị vận chuyển.',
-            Order::STATUS_COMPLETED => 'Giao hàng thành công.',
-            Order::STATUS_CANCELLED => 'Khách hàng hủy đơn: ' . $cancelReason . '.',
+            Order::STATUS_PENDING   => 'Order placed successfully, waiting for the seller to confirm.',
+            Order::STATUS_CONFIRMED => 'The seller confirmed the order and is preparing it.',
+            Order::STATUS_SHIPPING  => 'The order was handed over to the carrier.',
+            Order::STATUS_COMPLETED => 'Delivered successfully.',
+            Order::STATUS_CANCELLED => 'Cancelled by customer: ' . $cancelReason . '.',
         ];
 
         foreach ($path as $step => $s) {

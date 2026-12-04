@@ -24,12 +24,12 @@ class CancelOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.required' => 'Vui lòng chọn lý do hủy đơn.',
-            'reason.in'       => 'Lý do hủy đơn không hợp lệ.',
+            'reason.required' => 'Please choose a reason for cancelling.',
+            'reason.in'       => 'The cancellation reason is not valid.',
         ];
     }
 
-    /** Lý do cuối cùng lưu vào orders.cancel_reason (tối đa 255 ký tự). */
+    /** Final reason stored in orders.cancel_reason (max 255 characters). */
     public function finalReason(): string
     {
         $detail = trim((string) $this->input('detail'));

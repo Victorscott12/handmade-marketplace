@@ -14,8 +14,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Đặt hàng (TV4): biến giỏ hàng thành các đơn, MỖI SHOP MỘT ĐƠN (cùng checkout_code).
- * Toàn bộ chạy trong một transaction: lỗi ở bất kỳ bước nào thì không có gì bị ghi.
+ * Checkout (TV4): turns the cart into orders, ONE ORDER PER SHOP (sharing a checkout_code).
+ * Everything runs in a single transaction: if any step fails, nothing is written.
  */
 class CheckoutService
 {
@@ -23,7 +23,7 @@ class CheckoutService
     {
     }
 
-    /** Ghép địa chỉ thành một chuỗi, bỏ qua phần trống (vì cấp huyện đã bỏ nên có thể trống). */
+    /** Join the address parts into one string, skipping empty parts (the district may be empty since that level was abolished). */
     public static function formatAddress(array $a): string
     {
         $parts = array_map('trim', [
@@ -35,7 +35,7 @@ class CheckoutService
 
     /**
      * @param  array{receiver_name:string,receiver_phone:string,province:string,district?:?string,ward:string,address_line:string}  $address
-     * @return Collection<int, Order>  các đơn vừa tạo (cùng một checkout_code)
+     * @return Collection<int, Order>  the orders just created (sharing one checkout_code)
      *
      * @throws CheckoutException
      */
@@ -48,10 +48,10 @@ class CheckoutService
             $cartItems = $cart ? $cart->items()->get() : collect();
 
             if ($cartItems->isEmpty()) {
-                throw new CheckoutException('Giỏ hàng của bạn đang trống.');
+                throw new CheckoutException('Your cart is empty.');
             }
 
-            // Khóa các dòng sản phẩm để 2 người cùng mua món cuối không bị trừ kho âm.
+            // Lock the product rows so two buyers of the last item cannot drive stock negative.
             $products = Product::withTrashed()
                 ->with(['shop', 'primaryImage', 'images'])
                 ->whereIn('id', $cartItems->pluck('product_id'))
@@ -68,7 +68,7 @@ class CheckoutService
 
                 if ($line->quantity > $product->stock) {
                     throw new CheckoutException(
-                        "\"{$product->name}\" chỉ còn {$product->stock} sản phẩm, vui lòng cập nhật giỏ hàng."
+                        "Only {$product->stock} of \"{$product->name}\" left, please update your cart."
                     );
                 }
             }
@@ -111,20 +111,20 @@ class CheckoutService
                         'subtotal'      => $line->quantity * $product->price,
                     ]);
 
-                    // Trừ kho an toàn: chỉ trừ khi còn đủ, nếu không số dòng bị ảnh hưởng = 0.
+                    // Safe stock deduction: only deducts when enough remains, otherwise affected rows = 0.
                     $affected = Product::whereKey($product->id)
                         ->where('stock', '>=', $line->quantity)
                         ->decrement('stock', $line->quantity);
 
                     if ($affected === 0) {
-                        throw new CheckoutException("\"{$product->name}\" vừa hết hàng, vui lòng thử lại.");
+                        throw new CheckoutException("\"{$product->name}\" just ran out of stock, please try again.");
                     }
                 }
 
                 OrderStatusHistory::create([
                     'order_id'   => $order->id,
                     'status'     => Order::STATUS_PENDING,
-                    'note'       => 'Đặt hàng thành công, chờ người bán xác nhận.',
+                    'note'       => 'Order placed successfully, waiting for the seller to confirm.',
                     'changed_by' => $user->id,
                 ]);
 

@@ -6,13 +6,13 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Support\Facades\Storage;
 
-/** Nhãn tiếng Việt, màu và biểu tượng dùng chung cho các view đơn hàng (TV4, TV5 có thể dùng lại). */
+/** Labels, colours and icons shared by the order views (TV4; TV5 can reuse them). */
 class OrderLabels
 {
     public const PAYMENT_METHODS = [
-        Order::PAYMENT_COD           => 'Thanh toán khi nhận hàng (COD)',
-        Order::PAYMENT_BANK_TRANSFER => 'Chuyển khoản ngân hàng',
-        Order::PAYMENT_VNPAY         => 'Ví/Thẻ qua VNPay',
+        Order::PAYMENT_COD           => 'Cash on delivery (COD)',
+        Order::PAYMENT_BANK_TRANSFER => 'Bank transfer',
+        Order::PAYMENT_VNPAY         => 'VNPay (card / e-wallet)',
     ];
 
     public const PAYMENT_ICONS = [
@@ -21,14 +21,23 @@ class OrderLabels
         Order::PAYMENT_VNPAY         => 'bi-credit-card-2-front',
     ];
 
-    public const PAYMENT_STATUSES = [
-        Order::PAY_UNPAID   => 'Chưa thanh toán',
-        Order::PAY_PAID     => 'Đã thanh toán',
-        Order::PAY_FAILED   => 'Thanh toán lỗi',
-        Order::PAY_REFUNDED => 'Đã hoàn tiền',
+    /** Order status labels (English). Use these instead of the model's labels in TV4 views. */
+    public const STATUS_LABELS = [
+        Order::STATUS_PENDING   => 'Pending',
+        Order::STATUS_CONFIRMED => 'Confirmed',
+        Order::STATUS_SHIPPING  => 'Shipping',
+        Order::STATUS_COMPLETED => 'Completed',
+        Order::STATUS_CANCELLED => 'Cancelled',
     ];
 
-    /** Màu badge Bootstrap theo trạng thái đơn. */
+    public const PAYMENT_STATUSES = [
+        Order::PAY_UNPAID   => 'Unpaid',
+        Order::PAY_PAID     => 'Paid',
+        Order::PAY_FAILED   => 'Payment failed',
+        Order::PAY_REFUNDED => 'Refunded',
+    ];
+
+    /** Bootstrap badge colour per order status. */
     public const STATUS_COLORS = [
         Order::STATUS_PENDING   => 'warning',
         Order::STATUS_CONFIRMED => 'info',
@@ -44,15 +53,20 @@ class OrderLabels
         Order::PAY_REFUNDED => 'info',
     ];
 
-    /** Các lý do hủy đơn cho khách chọn. */
+    /** Cancellation reasons the customer can choose from. */
     public const CANCEL_REASONS = [
-        'Muốn thay đổi địa chỉ/số điện thoại nhận hàng',
-        'Muốn đổi sản phẩm hoặc số lượng',
-        'Đặt nhầm sản phẩm',
-        'Tìm được giá tốt hơn ở nơi khác',
-        'Không còn nhu cầu mua',
-        'Lý do khác',
+        'I want to change the delivery address / phone number',
+        'I want to change the product or quantity',
+        'Ordered the wrong product',
+        'Found a better price elsewhere',
+        'No longer need it',
+        'Other reason',
     ];
+
+    public static function status(string $status): string
+    {
+        return self::STATUS_LABELS[$status] ?? $status;
+    }
 
     public static function paymentMethod(string $method): string
     {
@@ -64,13 +78,13 @@ class OrderLabels
         return self::PAYMENT_STATUSES[$status] ?? $status;
     }
 
-    /** Định dạng tiền VND: 1.250.000 đ */
+    /** Format VND amounts: 1.250.000 đ */
     public static function money(int|float|null $amount): string
     {
         return number_format((int) $amount, 0, ',', '.') . ' đ';
     }
 
-    /** URL ảnh của dòng đơn hàng (ảnh snapshot lúc mua, không phụ thuộc sản phẩm còn hay không). */
+    /** Image URL of an order line (snapshot taken at purchase time, independent of the product still existing). */
     public static function itemImage(OrderItem $item): string
     {
         return $item->product_image ? Storage::url($item->product_image) : asset('images/no-image.svg');

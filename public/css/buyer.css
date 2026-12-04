@@ -1,4 +1,4 @@
-/* TV4: giao diện giỏ hàng, thanh toán, đơn hàng. Dùng thêm biến --brand trong app.css */
+/* TV4: cart, checkout and order styles. Uses the --brand variables from app.css */
 
 .cart-shop-card .card-header { background: var(--brand-soft); border-bottom: 1px solid #eee3d8; }
 .cart-thumb { width: 84px; height: 84px; object-fit: cover; border-radius: .6rem; background: #f3ece4; }
@@ -12,7 +12,7 @@
 
 .summary-sticky { position: sticky; top: 84px; }
 
-/* Thẻ chọn (địa chỉ, phương thức thanh toán) */
+/* Choice cards (address, payment method) */
 .choice-card { border: 1.5px solid #eee3d8; border-radius: .75rem; padding: .85rem 1rem; cursor: pointer;
                background: #fff; transition: border-color .15s, background .15s; display: block; margin: 0; }
 .choice-card:hover { border-color: var(--brand); }
@@ -20,7 +20,7 @@
 .btn-check:disabled + .choice-card { opacity: .55; cursor: not-allowed; background: #f8f8f8; }
 .choice-card .choice-icon { font-size: 1.5rem; color: var(--brand); }
 
-/* Các bước theo dõi đơn */
+/* Order tracking steps */
 .order-steps { display: flex; justify-content: space-between; position: relative; margin: 0; padding: 0; list-style: none; }
 .order-steps::before { content: ""; position: absolute; top: 19px; left: 12%; right: 12%; height: 3px; background: #e6dccf; z-index: 0; }
 .order-steps li { position: relative; z-index: 1; flex: 1; text-align: center; font-size: .85rem; color: #9a8f84; }
@@ -31,7 +31,7 @@
 .order-steps li.current .dot { box-shadow: 0 0 0 .3rem rgba(181, 101, 29, .22); }
 .order-steps li.current { font-weight: 600; color: var(--brand-dark); }
 
-/* Dòng thời gian lịch sử */
+/* History timeline */
 .timeline { list-style: none; margin: 0; padding-left: 1.4rem; border-left: 2px solid #eadfd2; }
 .timeline li { position: relative; padding: 0 0 1.1rem .9rem; }
 .timeline li::before { content: ""; position: absolute; left: -1.95rem; top: .3rem; width: 12px; height: 12px; border-radius: 50%;

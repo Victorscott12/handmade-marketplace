@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 // Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
 // Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 
-// ===== TV4: Giỏ hàng, Thanh toán, Đơn hàng =====
+// ===== TV4: Cart, Checkout, Orders =====
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart', [CartController::class, 'add'])->name('cart.add');                 // body: product_id, quantity, buy_now
 Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');

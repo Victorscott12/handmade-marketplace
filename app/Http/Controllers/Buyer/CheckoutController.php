@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** TV4: thanh toán. Chọn địa chỉ, phương thức thanh toán, tách đơn theo shop, gửi email xác nhận. */
+/** TV4: checkout. Choose address and payment method, split orders per shop, send the confirmation email. */
 class CheckoutController extends Controller
 {
     public function __construct(
@@ -33,12 +33,12 @@ class CheckoutController extends Controller
         $summary = $this->cart->summary($user);
 
         if ($summary['item_count'] === 0) {
-            return redirect()->route('shop.cart.index')->with('warning', 'Giỏ hàng trống, hãy chọn vài món thủ công nhé.');
+            return redirect()->route('shop.cart.index')->with('warning', 'Your cart is empty. Pick some handmade items first!');
         }
 
         if ($summary['has_issues']) {
             return redirect()->route('shop.cart.index')
-                ->with('error', 'Một số sản phẩm trong giỏ không còn mua được. Vui lòng xử lý trước khi thanh toán.');
+                ->with('error', 'Some items in your cart can no longer be purchased. Please fix them before checking out.');
         }
 
         return view('buyer.checkout.show', [
@@ -54,7 +54,7 @@ class CheckoutController extends Controller
     {
         $user = $request->user();
 
-        // 1. Xác định địa chỉ giao hàng
+        // 1. Determine the delivery address
         if ($request->usesNewAddress()) {
             $address = [
                 'receiver_name'  => $request->input('receiver_name'),
@@ -69,14 +69,14 @@ class CheckoutController extends Controller
             $address = $saved->only(['receiver_name', 'receiver_phone', 'province', 'district', 'ward', 'address_line']);
         }
 
-        // 2. Đặt hàng (transaction nằm trong service)
+        // 2. Place the order (the transaction lives inside the service)
         try {
             $orders = $this->checkout->place($user, $address, $request->input('payment_method'), $request->input('note'));
         } catch (CheckoutException $e) {
             return redirect()->route('shop.cart.index')->with('error', $e->getMessage());
         }
 
-        // 3. Lưu địa chỉ mới vào sổ địa chỉ nếu khách muốn (không ảnh hưởng đơn đã tạo)
+        // 3. Save a new address to the address book if the customer wants (does not affect the created orders)
         if ($request->usesNewAddress() && $request->boolean('save_address')) {
             DB::transaction(function () use ($user, $address) {
                 $isFirst = ! $user->addresses()->exists();
@@ -84,26 +84,26 @@ class CheckoutController extends Controller
             });
         }
 
-        // 4. Email xác nhận (lỗi gửi mail không làm hỏng đơn)
+        // 4. Confirmation email (a mail failure never breaks the order)
         $this->mailer->sendOrderConfirmation($user, $orders);
 
         $code = $orders->first()->checkout_code;
 
-        // 5. VNPay: chuyển sang cổng thanh toán. Còn lại: trang kết quả.
+        // 5. VNPay: redirect to the payment gateway. Otherwise: the result page.
         if ($request->input('payment_method') === Order::PAYMENT_VNPAY) {
             return redirect()->route('shop.payment.vnpay.start', $code);
         }
 
         return redirect()->route('shop.checkout.success', $code)
-            ->with('success', 'Đặt hàng thành công! Cảm ơn bạn đã ủng hộ nghệ nhân.');
+            ->with('success', 'Order placed successfully! Thank you for supporting our artisans.');
     }
 
-    /** Trang kết quả sau khi đặt: hiển thị các đơn đã tạo + hướng dẫn thanh toán theo phương thức. */
+    /** Result page after ordering: shows the created orders + payment instructions for the chosen method. */
     public function success(Request $request, string $checkoutCode): View
     {
         $orders = Order::with(['items', 'shop'])
             ->where('checkout_code', $checkoutCode)
-            ->where('user_id', $request->user()->id)   // chỉ xem được đơn của chính mình
+            ->where('user_id', $request->user()->id)   // customers can only see their own orders
             ->orderBy('id')
             ->get();
 

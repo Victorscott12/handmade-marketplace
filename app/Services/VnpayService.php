@@ -6,14 +6,14 @@ use DateTime;
 use DateTimeZone;
 
 /**
- * Tích hợp VNPay (môi trường sandbox) theo tài liệu "Thanh toán PAY" phiên bản 2.1.0.
+ * VNPay integration (sandbox environment) following the "PAY" payment documentation, version 2.1.0.
  *
- * Có 3 chế độ (xem mode()):
- *   live : đã điền VNPAY_TMN_CODE + VNPAY_HASH_SECRET trong .env, chuyển hướng sang sandbox.vnpayment.vn
- *   mock : chưa điền khóa và APP_DEBUG=true, dùng trang giả lập để demo, chữ ký vẫn được kiểm tra thật
- *   off  : chưa điền khóa và không ở chế độ debug, ẩn lựa chọn VNPay
+ * Three modes (see mode()):
+ *   live : VNPAY_TMN_CODE + VNPAY_HASH_SECRET are set in .env, redirects to sandbox.vnpayment.vn
+ *   mock : no keys and APP_DEBUG=true, uses a mock page for demos; signatures are still really verified
+ *   off  : no keys and not in debug mode, the VNPay option is hidden
  *
- * Lớp này không phụ thuộc DB/HTTP nên có thể kiểm thử độc lập.
+ * This class has no DB/HTTP dependency, so it can be tested on its own.
  */
 class VnpayService
 {
@@ -46,22 +46,22 @@ class VnpayService
         return $this->debug ? self::MODE_MOCK : self::MODE_OFF;
     }
 
-    /** Mỗi lần gọi sang VNPay cần mã tham chiếu KHÔNG trùng, nên thêm hậu tố thời gian cho các lần thanh toán lại. */
+    /** Every call to VNPay needs a UNIQUE reference, so a timestamp suffix is added for payment retries. */
     public function makeTxnRef(string $checkoutCode, ?int $time = null): string
     {
         return $checkoutCode . '-' . ($time ?? time());
     }
 
-    /** Tách lại checkout_code từ vnp_TxnRef. Trả về null nếu định dạng lạ. */
+    /** Extract the checkout_code back from vnp_TxnRef. Returns null for unexpected formats. */
     public function checkoutCodeFromTxnRef(string $txnRef): ?string
     {
         return preg_match('/^(CO-\d{14}-[A-Z0-9]{4})-\d+$/', $txnRef, $m) ? $m[1] : null;
     }
 
     /**
-     * Tạo URL chuyển khách sang cổng VNPay (chế độ live).
+     * Build the URL that sends the customer to the VNPay gateway (live mode).
      *
-     * @param  int  $amount  số tiền VND (số nguyên, hàm tự nhân 100 theo yêu cầu của VNPay)
+     * @param  int  $amount  amount in VND (integer; multiplied by 100 here as VNPay requires)
      */
     public function buildPaymentUrl(string $txnRef, int $amount, string $orderInfo, string $returnUrl, string $ip): string
     {
@@ -77,7 +77,7 @@ class VnpayService
             'vnp_CreateDate' => $now->format('YmdHis'),
             'vnp_CurrCode'   => 'VND',
             'vnp_IpAddr'     => $ip,
-            'vnp_Locale'     => 'vn',
+            'vnp_Locale'     => 'en',
             'vnp_OrderInfo'  => $this->asciiOnly($orderInfo),
             'vnp_OrderType'  => 'other',
             'vnp_ReturnUrl'  => $returnUrl,
@@ -88,7 +88,7 @@ class VnpayService
         return $this->config['url'] . '?' . $this->query($params) . '&vnp_SecureHash=' . $this->sign($params, $this->config['hash_secret']);
     }
 
-    /** Tạo URL quay về (đã ký) cho trang giả lập, mô phỏng đúng những gì VNPay trả về. */
+    /** Build the signed return URL for the mock page, mimicking what VNPay sends back. */
     public function buildMockReturnUrl(string $returnUrl, string $txnRef, int $amount, bool $success): string
     {
         $params = [
@@ -110,7 +110,7 @@ class VnpayService
         return $returnUrl . $sep . $this->query($params) . '&vnp_SecureHash=' . $this->sign($params, $this->mockSecret);
     }
 
-    /** Kiểm tra chữ ký của dữ liệu VNPay gửi về. Sai chữ ký => tuyệt đối không tin kết quả. */
+    /** Verify the signature of the data VNPay sends back. Wrong signature => never trust the result. */
     public function verifyReturn(array $query): bool
     {
         $given = (string) ($query['vnp_SecureHash'] ?? '');
@@ -139,36 +139,36 @@ class VnpayService
         return hash_equals(strtolower($this->sign($params, $secret)), strtolower($given));
     }
 
-    /** Giao dịch thành công khi cả vnp_ResponseCode và vnp_TransactionStatus đều là 00. */
+    /** A transaction succeeds only when both vnp_ResponseCode and vnp_TransactionStatus are 00. */
     public function isSuccess(array $query): bool
     {
         return ($query['vnp_ResponseCode'] ?? null) === '00'
             && ($query['vnp_TransactionStatus'] ?? '00') === '00';
     }
 
-    /** Diễn giải mã lỗi hay gặp để báo cho khách. */
+    /** Explain common error codes to the customer. */
     public function describeResponseCode(?string $code): string
     {
         return match ($code) {
-            '00'    => 'Giao dịch thành công.',
-            '07'    => 'Giao dịch bị nghi ngờ gian lận.',
-            '09'    => 'Thẻ/tài khoản chưa đăng ký Internet Banking.',
-            '10'    => 'Xác thực thông tin thẻ/tài khoản quá 3 lần.',
-            '11'    => 'Đã hết thời gian chờ thanh toán.',
-            '12'    => 'Thẻ/tài khoản đang bị khóa.',
-            '13'    => 'Nhập sai mật khẩu xác thực (OTP).',
-            '24'    => 'Bạn đã hủy giao dịch.',
-            '51'    => 'Tài khoản không đủ số dư.',
-            '65'    => 'Tài khoản vượt hạn mức giao dịch trong ngày.',
-            '75'    => 'Ngân hàng đang bảo trì.',
-            '79'    => 'Nhập sai mật khẩu thanh toán quá số lần quy định.',
-            default => 'Giao dịch không thành công.',
+            '00'    => 'Transaction successful.',
+            '07'    => 'The transaction was flagged as suspicious.',
+            '09'    => 'The card/account is not registered for Internet Banking.',
+            '10'    => 'Card/account authentication failed more than 3 times.',
+            '11'    => 'The payment time limit has expired.',
+            '12'    => 'The card/account is locked.',
+            '13'    => 'Wrong authentication password (OTP).',
+            '24'    => 'You cancelled the transaction.',
+            '51'    => 'Insufficient balance.',
+            '65'    => 'The daily transaction limit was exceeded.',
+            '75'    => 'The bank is under maintenance.',
+            '79'    => 'Wrong payment password entered too many times.',
+            default => 'Transaction failed.',
         };
     }
 
     // ---------------------------------------------------------------------------------
 
-    /** Chuỗi dữ liệu để ký: sắp xếp theo tên khóa, urlencode từng cặp. */
+    /** Data string to sign: sorted by key name, each pair url-encoded. */
     private function hashData(array $params): string
     {
         ksort($params);
@@ -191,7 +191,7 @@ class VnpayService
         return hash_hmac('sha512', $this->hashData($params), $secret);
     }
 
-    /** VNPay khuyến nghị mô tả đơn hàng không dấu, không ký tự đặc biệt. */
+    /** VNPay recommends order descriptions without diacritics or special characters. */
     private function asciiOnly(string $text): string
     {
         $map = [

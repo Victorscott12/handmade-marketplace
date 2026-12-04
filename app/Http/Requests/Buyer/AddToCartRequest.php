@@ -8,7 +8,7 @@ class AddToCartRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // đã có middleware auth + role ở routes/web.php
+        return true; // auth + role middleware already applied in routes/web.php
     }
 
     public function rules(): array
@@ -22,7 +22,7 @@ class AddToCartRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['product_id' => 'sản phẩm'];
+        return ['product_id' => 'product'];
     }
 
     public function quantity(): int

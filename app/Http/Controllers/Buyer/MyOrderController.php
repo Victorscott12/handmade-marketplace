@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** TV4: lịch sử đơn hàng và theo dõi trạng thái của khách. */
+/** TV4: the customer's order history and status tracking. */
 class MyOrderController extends Controller
 {
     public function __construct(
@@ -40,7 +40,7 @@ class MyOrderController extends Controller
             ->paginate(8)
             ->withQueryString();
 
-        // Số đơn theo từng trạng thái để hiện trên các tab
+        // Number of orders per status, shown on the tabs
         $counts = Order::where('user_id', $user->id)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
@@ -62,7 +62,7 @@ class MyOrderController extends Controller
 
         return view('buyer.orders.show', [
             'order'     => $order,
-            // Lịch sử xếp từ cũ đến mới để vẽ đường thời gian
+            // History sorted oldest to newest to draw the timeline
             'histories' => $order->histories()->reorder('id')->with('changedBy')->get(),
             'vnpayMode' => $this->vnpay->mode(),
             'bank'      => config('checkout.bank'),
@@ -81,10 +81,10 @@ class MyOrderController extends Controller
 
         $this->mailer->sendOrderCancelled($cancelled);
 
-        return redirect()->route('shop.orders.show', $order)->with('success', 'Đã hủy đơn hàng.');
+        return redirect()->route('shop.orders.show', $order)->with('success', 'Order cancelled.');
     }
 
-    /** "Mua lại": đưa các sản phẩm của đơn cũ vào giỏ (bỏ qua món không còn bán). */
+    /** "Buy again": put the items of an old order back into the cart (skipping items no longer available). */
     public function reorder(Request $request, Order $order): RedirectResponse
     {
         $this->authorizeOwner($request, $order);
@@ -109,14 +109,14 @@ class MyOrderController extends Controller
         $redirect = redirect()->route('shop.cart.index');
 
         if ($added === 0) {
-            return $redirect->with('error', 'Không thể mua lại: các sản phẩm đã hết hàng hoặc ngừng bán.');
+            return $redirect->with('error', 'Cannot buy again: these items are out of stock or no longer sold.');
         }
 
         if ($skipped) {
-            $redirect->with('warning', 'Một số món chưa thêm được: ' . implode(', ', $skipped) . '.');
+            $redirect->with('warning', 'Some items could not be added: ' . implode(', ', $skipped) . '.');
         }
 
-        return $redirect->with('success', "Đã thêm {$added} sản phẩm từ đơn {$order->order_code} vào giỏ hàng.");
+        return $redirect->with('success', "Added {$added} item(s) from order {$order->order_code} to your cart.");
     }
 
     private function authorizeOwner(Request $request, Order $order): void

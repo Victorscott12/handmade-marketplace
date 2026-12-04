@@ -9,12 +9,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesMarketplaceData;
 use Tests\TestCase;
 
-/** Kiểm thử lịch sử đơn, theo dõi trạng thái, hủy đơn, đổi trạng thái. Chạy: php artisan test --filter=MyOrderTest */
+/** Order history, status tracking, cancelling and status changes. Run: php artisan test --filter=MyOrderTest */
 class MyOrderTest extends TestCase
 {
     use RefreshDatabase, CreatesMarketplaceData;
 
-    /** Đặt nhanh 1 đơn COD (1 shop, 2 sản phẩm tồn kho 10). Trả về [buyer, order, product]. */
+    /** Quickly place 1 COD order (1 shop, quantity 2, stock 10). Returns [buyer, order, product]. */
     private function placeOrder(string $method = 'cod'): array
     {
         $buyer = $this->makeUser();
@@ -37,7 +37,7 @@ class MyOrderTest extends TestCase
         $this->actingAs($buyer)->get(route('shop.orders.index', ['status' => 'pending']))
             ->assertOk()->assertSee($order->order_code);
 
-        // người khác không thấy đơn này
+        // other users cannot see this order
         $this->actingAs($this->makeUser())->get(route('shop.orders.index'))->assertOk()->assertDontSee($order->order_code);
     }
 
@@ -54,7 +54,7 @@ class MyOrderTest extends TestCase
         [$buyer, $order] = $this->placeOrder();
 
         $this->actingAs($buyer)->get(route('shop.orders.show', $order))
-            ->assertOk()->assertSee($order->order_code)->assertSee('Chờ xác nhận')->assertSee('Hủy đơn hàng');
+            ->assertOk()->assertSee($order->order_code)->assertSee('Pending')->assertSee('Cancel order');
 
         $this->actingAs($this->makeUser())->get(route('shop.orders.show', $order))->assertForbidden();
     }
@@ -64,12 +64,12 @@ class MyOrderTest extends TestCase
         [$buyer, $order, $product] = $this->placeOrder();
         $this->assertSame(8, $product->fresh()->stock);
 
-        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'Đặt nhầm sản phẩm', 'detail' => 'Chọn nhầm màu'])
+        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'Ordered the wrong product', 'detail' => 'Picked the wrong colour'])
             ->assertRedirect(route('shop.orders.show', $order))->assertSessionHas('success');
 
         $order->refresh();
         $this->assertSame(Order::STATUS_CANCELLED, $order->status);
-        $this->assertStringContainsString('Đặt nhầm sản phẩm', $order->cancel_reason);
+        $this->assertStringContainsString('Ordered the wrong product', $order->cancel_reason);
         $this->assertSame(10, $product->fresh()->stock);
         $this->assertDatabaseHas('order_status_histories', ['order_id' => $order->id, 'status' => 'cancelled']);
         $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'status' => 'failed']);
@@ -80,7 +80,7 @@ class MyOrderTest extends TestCase
         [$buyer, $order] = $this->placeOrder();
 
         $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), [])->assertSessionHasErrors('reason');
-        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'lý do bịa'])->assertSessionHasErrors('reason');
+        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'made-up reason'])->assertSessionHasErrors('reason');
 
         $this->assertSame(Order::STATUS_PENDING, $order->fresh()->status);
     }
@@ -90,7 +90,7 @@ class MyOrderTest extends TestCase
         [$buyer, $order] = $this->placeOrder();
         app(OrderService::class)->transition($order, Order::STATUS_CONFIRMED, $order->shop->user);
 
-        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'Không còn nhu cầu mua'])
+        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'No longer need it'])
             ->assertSessionHas('error');
 
         $this->assertSame(Order::STATUS_CONFIRMED, $order->fresh()->status);
@@ -100,7 +100,7 @@ class MyOrderTest extends TestCase
     {
         [, $order] = $this->placeOrder();
 
-        $this->actingAs($this->makeUser())->patch(route('shop.orders.cancel', $order), ['reason' => 'Không còn nhu cầu mua'])
+        $this->actingAs($this->makeUser())->patch(route('shop.orders.cancel', $order), ['reason' => 'No longer need it'])
             ->assertForbidden();
 
         $this->assertSame(Order::STATUS_PENDING, $order->fresh()->status);
@@ -117,7 +117,7 @@ class MyOrderTest extends TestCase
         $order = $service->transition($order, Order::STATUS_COMPLETED, $seller);
 
         $this->assertSame(Order::STATUS_COMPLETED, $order->status);
-        $this->assertSame(Order::PAY_PAID, $order->payment_status);      // COD: giao xong = đã thu tiền
+        $this->assertSame(Order::PAY_PAID, $order->payment_status);      // COD: delivered = cash collected
         $this->assertSame(2, $product->fresh()->sold_count);
         $this->assertSame(4, $order->histories()->count());               // pending, confirmed, shipping, completed
         $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'status' => 'success']);
@@ -128,19 +128,19 @@ class MyOrderTest extends TestCase
         [, $order] = $this->placeOrder();
 
         $this->expectException(CheckoutException::class);
-        app(OrderService::class)->transition($order, Order::STATUS_COMPLETED);   // pending không nhảy thẳng sang completed
+        app(OrderService::class)->transition($order, Order::STATUS_COMPLETED);   // pending cannot jump straight to completed
     }
 
     public function test_tracking_page_shows_timeline_after_updates(): void
     {
         [$buyer, $order] = $this->placeOrder();
         $service = app(OrderService::class);
-        $order = $service->transition($order, Order::STATUS_CONFIRMED, $order->shop->user, 'Shop đã xác nhận đơn');
-        $service->transition($order, Order::STATUS_SHIPPING, $order->shop->user, 'Bàn giao cho đơn vị vận chuyển');
+        $order = $service->transition($order, Order::STATUS_CONFIRMED, $order->shop->user, 'Shop confirmed the order');
+        $service->transition($order, Order::STATUS_SHIPPING, $order->shop->user, 'Handed over to the carrier');
 
         $this->actingAs($buyer)->get(route('shop.orders.show', $order))
-            ->assertOk()->assertSee('Shop đã xác nhận đơn')->assertSee('Bàn giao cho đơn vị vận chuyển')
-            ->assertDontSee('Hủy đơn hàng');
+            ->assertOk()->assertSee('Shop confirmed the order')->assertSee('Handed over to the carrier')
+            ->assertDontSee('Cancel order');
     }
 
     public function test_paid_order_cancellation_is_marked_refunded(): void
@@ -153,7 +153,7 @@ class MyOrderTest extends TestCase
         $this->actingAs($buyer)->get($url);
         $this->assertSame(Order::PAY_PAID, $order->fresh()->payment_status);
 
-        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'Không còn nhu cầu mua']);
+        $this->actingAs($buyer)->patch(route('shop.orders.cancel', $order), ['reason' => 'No longer need it']);
 
         $this->assertSame(Order::PAY_REFUNDED, $order->fresh()->payment_status);
     }
@@ -161,7 +161,7 @@ class MyOrderTest extends TestCase
     public function test_reorder_puts_items_back_into_cart(): void
     {
         [$buyer, $order, $product] = $this->placeOrder();
-        app(OrderService::class)->transition($order, Order::STATUS_CANCELLED, $buyer, null, 'test');   // trả kho, giỏ đã trống
+        app(OrderService::class)->transition($order, Order::STATUS_CANCELLED, $buyer, null, 'test');   // restocks, the cart is already empty
 
         $this->actingAs($buyer)->post(route('shop.orders.reorder', $order))->assertRedirect(route('shop.cart.index'))
             ->assertSessionHas('success');

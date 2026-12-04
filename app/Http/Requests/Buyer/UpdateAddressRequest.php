@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Buyer;
 
-/** Cùng quy tắc với thêm mới. */
+/** Same rules as creating an address. */
 class UpdateAddressRequest extends StoreAddressRequest
 {
 }
