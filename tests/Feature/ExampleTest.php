@@ -15,6 +15,6 @@ class ExampleTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Authentic Handmade &amp; Art Creations', false);
+            ->assertSee('Authentic Handmade & Art Creations');
     }
 }
