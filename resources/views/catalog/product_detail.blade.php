@@ -93,6 +93,9 @@
     </div>
 </div>
 
+{{-- TV5: ratings & reviews (self-contained partial) --}}
+@include('reviews._section')
+
 @if($relatedProducts->isNotEmpty())
 <section>
     <h4 class="fw-bold mb-3">Related Products</h4>

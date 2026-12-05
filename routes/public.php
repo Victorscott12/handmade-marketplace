@@ -9,3 +9,6 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/shops/{shop}', [ArtisanShopController::class, 'show'])->name('shops.show');
+
+// ===== TV5: Product reviews (public) =====
+Route::get('/products/{product}/reviews', [\App\Http\Controllers\Buyer\ReviewController::class, 'index'])->name('products.reviews');

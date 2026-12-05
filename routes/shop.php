@@ -47,4 +47,4 @@ Route::resource('addresses', AddressController::class)->except(['show']);
 Route::patch('/addresses/{address}/default', [AddressController::class, 'setDefault'])->name('addresses.default');
 
 // ===== TV5: Đánh giá =====
-// Route::post('/products/{product}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+Route::post('/products/{product}/reviews', [\App\Http\Controllers\Buyer\ReviewController::class, 'store'])->name('reviews.store');
