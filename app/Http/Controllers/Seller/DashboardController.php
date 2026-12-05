@@ -4,25 +4,46 @@ namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+use App\Models\OrderItem;
+use Illuminate\Support\Facades\Auth;
 
-/**
- * TV2 phụ trách. Bản khởi đầu: vài con số cơ bản. TV2 làm tiếp biểu đồ doanh thu, sản phẩm bán chạy.
- */
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index()
     {
-        $shop = $request->user()->shop;
+        $shop = Auth::user()->shop;
+
+        $orderQuery = Order::whereHas('items.product', function ($q) use ($shop) {
+            $q->where('shop_id', $shop->id);
+        });
+
+        $completedOrderIds = (clone $orderQuery)
+            ->where('status', 'completed')
+            ->pluck('id');
+
+        $revenue = OrderItem::whereIn('order_id', $completedOrderIds)
+            ->whereHas('product', function ($q) use ($shop) {
+                $q->where('shop_id', $shop->id);
+            })
+            ->selectRaw('COALESCE(SUM(price * quantity), 0) as total')
+            ->value('total');
+
+        $bestSellingProducts = $shop->products()
+            ->withSum(['orderItems as total_sold' => function ($query) use ($completedOrderIds) {
+                $query->whereIn('order_id', $completedOrderIds);
+            }], 'quantity')
+            ->orderByDesc('total_sold')
+            ->orderByDesc('id')
+            ->take(5)
+            ->get();
 
         $stats = [
             'products'       => $shop->products()->count(),
-            'pending_orders' => $shop->orders()->where('status', Order::STATUS_PENDING)->count(),
-            'completed'      => $shop->orders()->where('status', Order::STATUS_COMPLETED)->count(),
-            'revenue'        => (int) $shop->orders()->where('status', Order::STATUS_COMPLETED)->sum('total'),
+            'pending_orders' => (clone $orderQuery)->where('status', 'pending')->count(),
+            'completed'      => $completedOrderIds->count(),
+            'revenue'        => $revenue,
         ];
 
-        return view('seller.dashboard', compact('shop', 'stats'));
+        return view('seller.dashboard', compact('shop', 'stats', 'bestSellingProducts'));
     }
 }
