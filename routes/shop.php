@@ -20,8 +20,8 @@ use App\Http\Controllers\Buyer\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 // ===== TV3: Wishlist =====
-// Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
-// Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+Route::get('/wishlist', [\App\Http\Controllers\Catalog\WishlistController::class, 'index'])->name('wishlist.index');
+Route::post('/wishlist/{product}/toggle', [\App\Http\Controllers\Catalog\WishlistController::class, 'toggle'])->name('wishlist.toggle');
 
 // ===== TV4: Cart, Checkout, Orders =====
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
