@@ -18,9 +18,10 @@ class OrderController extends Controller
         $orders = $shop->orders()
             ->with(['buyer', 'items'])
             ->status($request->status)
-            ->when($request->q, fn ($q, $kw) => $q->where('order_code', 'like', "%{$kw}%")
+            ->when(is_string($request->q) ? trim($request->q) : '', fn ($q, $kw) => $q->where(fn ($w) => $w
+                ->where('order_code', 'like', "%{$kw}%")
                 ->orWhere('receiver_name', 'like', "%{$kw}%")
-                ->orWhere('receiver_phone', 'like', "%{$kw}%"))
+                ->orWhere('receiver_phone', 'like', "%{$kw}%")))
             ->latest()
             ->paginate(10)
             ->withQueryString();

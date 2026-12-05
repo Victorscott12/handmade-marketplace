@@ -1,15 +1,14 @@
 @extends('layouts.app')
 
+@section('title', 'Shop Profile')
+
 @section('content')
-<div class="container py-4">
+<div>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3>Shop Profile</h3>
         <a href="{{ route('seller.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -36,6 +35,11 @@
         </div>
 
         <div class="mb-3">
+            <label class="form-label">Artisan Story</label>
+            <textarea name="story" rows="5" class="form-control" placeholder="How did you start your craft? What makes your products special?">{{ old('story', $shop->story ?? '') }}</textarea>
+        </div>
+
+        <div class="mb-3">
             <label class="form-label">Address</label>
             <input type="text" name="address" class="form-control" value="{{ old('address', $shop->address ?? '') }}">
         </div>
@@ -55,7 +59,17 @@
             <input type="file" name="logo" class="form-control" accept="image/*">
         </div>
 
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <div class="mb-3">
+            <label class="form-label">Shop Banner (optional)</label>
+            @if (!empty($shop->banner))
+                <div class="mb-2">
+                    <img src="{{ \Illuminate\Support\Facades\Storage::url($shop->banner) }}" alt="Shop Banner" class="img-thumbnail w-100" style="max-height: 160px; object-fit: cover;">
+                </div>
+            @endif
+            <input type="file" name="banner" class="form-control" accept="image/*">
+        </div>
+
+        <button type="submit" class="btn btn-brand">Save Changes</button>
     </form>
 </div>
 @endsection

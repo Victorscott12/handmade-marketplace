@@ -20,7 +20,7 @@ class ProductController extends Controller
 
         $products = $shop->products()
             ->with(['category', 'primaryImage', 'images'])
-            ->when($request->q, fn ($q, $kw) => $q->search($kw))
+            ->when(is_string($request->q) ? trim($request->q) : '', fn ($q, $kw) => $q->search($kw))
             ->when($request->status, fn ($q, $st) => $q->where('status', $st))
             ->latest()
             ->paginate(10)

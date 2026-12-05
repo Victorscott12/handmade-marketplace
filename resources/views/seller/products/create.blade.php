@@ -3,7 +3,7 @@
 @section('title', 'Add New Product')
 
 @section('content')
-<div class="container py-4">
+<div>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3>Add New Product</h3>
         <a href="{{ route('seller.products.index') }}" class="btn btn-secondary">Back</a>
@@ -53,12 +53,27 @@
             <textarea name="description" rows="4" class="form-control">{{ old('description') }}</textarea>
         </div>
 
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Material</label>
+                <input type="text" name="material" class="form-control" value="{{ old('material') }}" placeholder="e.g. Glazed ceramic">
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Dimensions</label>
+                <input type="text" name="dimensions" class="form-control" value="{{ old('dimensions') }}" placeholder="e.g. 25 x 15 cm">
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Processing Time (days)</label>
+                <input type="number" name="processing_days" class="form-control" value="{{ old('processing_days', 3) }}" min="1" max="60">
+            </div>
+        </div>
+
         <div class="mb-3">
             <label class="form-label">Product Images (multiple selection supported) *</label>
             <input type="file" name="images[]" class="form-control" multiple accept=".jpg,.jpeg,.png,.webp" required>
         </div>
 
-        <button type="submit" class="btn btn-primary">Save Product</button>
+        <button type="submit" class="btn btn-brand">Save Product</button>
     </form>
 </div>
 @endsection

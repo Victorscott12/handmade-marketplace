@@ -1,15 +1,14 @@
 @extends('layouts.app')
 
+@section('title', 'Edit Product')
+
 @section('content')
-<div class="container py-4">
+<div>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3>Edit Product: {{ $product->name }}</h3>
         <a href="{{ route('seller.products.index') }}" class="btn btn-secondary">Back</a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -182,7 +181,7 @@
             <div class="row g-3 mt-2" id="new-images-preview"></div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Update Product</button>
+        <button type="submit" class="btn btn-brand">Update Product</button>
     </form>
 </div>
 
@@ -247,7 +246,7 @@ function previewReplaceImage(id, input) {
     reader.readAsDataURL(file);
 }
 
-// Quản lý danh sách file thêm mới nhiều ảnh + preview trực tiếp + nút X bỏ từng ảnh
+// Manage newly added images: live preview and a remove (X) button per image
 (function () {
     const fileInput = document.getElementById('images-input');
     const previewContainer = document.getElementById('new-images-preview');

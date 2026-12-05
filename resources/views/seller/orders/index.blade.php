@@ -3,19 +3,13 @@
 @section('title', 'Order Management')
 
 @section('content')
-<div class="container py-4">
+<div>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3>Order Management</h3>
         <a href="{{ route('seller.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
-    @if (session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
 
     <div class="card">
         <div class="table-responsive">

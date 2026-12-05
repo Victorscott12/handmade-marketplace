@@ -3,19 +3,13 @@
 @section('title', 'Order Details')
 
 @section('content')
-<div class="container py-4">
+<div>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3>Order Details #{{ $order->order_code ?? $order->code ?? $order->id }}</h3>
         <a href="{{ route('seller.orders.index') }}" class="btn btn-secondary">Back</a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
 
-    @if (session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
 
     <div class="row g-4">
         <div class="col-md-8">
@@ -58,13 +52,19 @@
                     @csrf
                     @method('PATCH')
                     <div class="mb-3">
-                        <select name="status" class="form-select">
-                            @foreach (['pending' => 'Pending', 'confirmed' => 'Confirmed', 'shipping' => 'Shipping', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $key => $label)
-                                <option value="{{ $key }}" {{ $order->status === $key ? 'selected' : '' }}>{{ $label }}</option>
-                            @endforeach
+                        @php($nextStatuses = \App\Models\Order::TRANSITIONS[$order->status] ?? [])
+                        <select name="status" class="form-select" @disabled(empty($nextStatuses))>
+                            @forelse ($nextStatuses as $key)
+                                <option value="{{ $key }}">{{ ucfirst($key) }}</option>
+                            @empty
+                                <option>No further status changes</option>
+                            @endforelse
                         </select>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Save Status</button>
+                    <div class="mb-3">
+                        <input type="text" name="note" class="form-control" maxlength="500" placeholder="Note (e.g. cancel reason, tracking code)">
+                    </div>
+                    <button type="submit" class="btn btn-brand w-100" @disabled(empty($nextStatuses))>Save Status</button>
                 </form>
             </div>
         </div>
