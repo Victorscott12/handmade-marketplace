@@ -15,8 +15,8 @@
 use Illuminate\Support\Facades\Route;
 
 // ===== TV3: Wishlist =====
-// Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
-// Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+Route::get('/wishlist', [\App\Http\Controllers\Catalog\WishlistController::class, 'index'])->name('wishlist.index');
+Route::post('/wishlist/{product}/toggle', [\App\Http\Controllers\Catalog\WishlistController::class, 'toggle'])->name('wishlist.toggle');
 
 // ===== TV4: Giỏ hàng, Thanh toán, Đơn hàng =====
 // Route::get('/cart', [CartController::class, 'index'])->name('cart.index');

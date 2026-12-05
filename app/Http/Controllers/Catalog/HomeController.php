@@ -5,23 +5,39 @@ namespace App\Http\Controllers\Catalog;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Shop;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
-/**
- * TV3 phụ trách. Bản khởi đầu do TV1 dựng để test luồng đăng nhập, TV3 làm lại giao diện đầy đủ.
- */
 class HomeController extends Controller
 {
     public function index(): View
     {
-        $categories = Category::active()->roots()->get();
+        $categories = Category::active()->orderBy('name')->get();
 
-        $latestProducts = Product::public()
-            ->with(['primaryImage', 'images', 'shop'])
+        $featuredProducts = Product::public()
+            ->with(['category', 'shop', 'primaryImage'])
             ->latest()
             ->take(8)
             ->get();
 
-        return view('catalog.home', compact('categories', 'latestProducts'));
+        $featuredShops = Shop::where('status', 'approved')
+            ->withCount(['products' => function ($query) {
+                $query->public();
+            }])
+            ->latest()
+            ->take(4)
+            ->get();
+
+        $wishlistIds = Auth::check()
+            ? Auth::user()->wishlistProducts()->pluck('products.id')->toArray()
+            : [];
+
+        return view('catalog.home', compact(
+            'categories',
+            'featuredProducts',
+            'featuredShops',
+            'wishlistIds'
+        ));
     }
 }

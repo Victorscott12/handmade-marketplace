@@ -53,8 +53,8 @@
                     <input type="hidden" name="sort" value="{{ is_scalar(request('sort')) ? request('sort') : 'newest' }}">
 
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-dark btn-sm">Apply Filters</button>
-                        <a href="{{ route('products.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                        <button type="submit" class="btn btn-brand btn-sm">Apply Filters</button>
+                        <a href="{{ route('products.index') }}" class="btn btn-outline-brand btn-sm">Reset</a>
                     </div>
                 </form>
             </div>
@@ -86,7 +86,7 @@
             <div class="card border shadow-sm">
                 <div class="card-body text-center py-5">
                     <p class="text-muted mb-2">No products matched your filter criteria.</p>
-                    <a href="{{ route('products.index') }}" class="btn btn-sm btn-dark">View all products</a>
+                    <a href="{{ route('products.index') }}" class="btn btn-sm btn-brand">View all products</a>
                 </div>
             </div>
         @else

@@ -56,7 +56,7 @@
                                 {{ $product->shop->name }}
                             </a>
                         </div>
-                        <a href="{{ route('shops.show', $product->shop) }}" class="btn btn-sm btn-outline-secondary">
+                        <a href="{{ route('shops.show', $product->shop) }}" class="btn btn-sm btn-outline-brand">
                             Visit Shop
                         </a>
                     </div>
@@ -68,7 +68,7 @@
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}">
                             <input type="number" name="quantity" value="1" min="1" max="{{ $product->stock ?? 99 }}" class="form-control" style="width: 80px;">
-                            <button type="submit" class="btn btn-dark" @disabled(($product->stock ?? 1) <= 0)>
+                            <button type="submit" class="btn btn-brand" @disabled(($product->stock ?? 1) <= 0)>
                                 <i class="bi bi-cart-plus"></i> Add to Cart
                             </button>
                         </form>

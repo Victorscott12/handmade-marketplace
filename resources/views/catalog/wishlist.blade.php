@@ -5,14 +5,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h3 class="fw-bold mb-0">My Wishlist</h3>
-    <a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-secondary">Continue Browsing</a>
+    <a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-brand">Continue Browsing</a>
 </div>
 
 @if($products->isEmpty())
     <div class="card border shadow-sm">
         <div class="card-body text-center py-5">
             <p class="text-muted mb-3">You have not saved any items to your wishlist yet.</p>
-            <a href="{{ route('products.index') }}" class="btn btn-dark">Explore Catalog</a>
+            <a href="{{ route('products.index') }}" class="btn btn-brand">Explore Catalog</a>
         </div>
     </div>
 @else

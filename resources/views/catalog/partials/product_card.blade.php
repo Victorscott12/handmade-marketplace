@@ -36,7 +36,7 @@
     </div>
 
     <div class="card-footer bg-transparent border-top d-flex justify-content-between align-items-center pb-3">
-        <a href="{{ route('products.show', $product) }}" class="btn btn-sm btn-outline-secondary">
+        <a href="{{ route('products.show', $product) }}" class="btn btn-sm btn-outline-brand">
             Details
         </a>
 

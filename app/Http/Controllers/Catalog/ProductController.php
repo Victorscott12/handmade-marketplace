@@ -16,14 +16,12 @@ class ProductController extends Controller
     {
         $query = Product::public()->with(['category', 'shop', 'primaryImage']);
 
-        if ($request->filled('q')) {
-            $keyword = trim((string) $request->string('q'));
-            if ($keyword !== '') {
-                $query->where(function ($sub) use ($keyword) {
-                    $sub->where('name', 'like', "%{$keyword}%")
-                        ->orWhere('description', 'like', "%{$keyword}%");
-                });
-            }
+        $keyword = is_string($request->input('q')) ? trim($request->input('q')) : '';
+        if ($keyword !== '') {
+            $query->where(function ($sub) use ($keyword) {
+                $sub->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('description', 'like', "%{$keyword}%");
+            });
         }
 
         if ($request->filled('category') && is_scalar($request->input('category'))) {
@@ -56,7 +54,7 @@ class ProductController extends Controller
         }
 
         $products = $query->paginate(9)->withQueryString();
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::active()->orderBy('name')->get();
         $shops = Shop::where('status', 'approved')->orderBy('name')->get();
 
         $wishlistIds = Auth::check()
