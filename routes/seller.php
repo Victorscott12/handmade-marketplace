@@ -9,7 +9,6 @@
  */
 
 use App\Http\Controllers\Seller\DashboardController;
-use App\Http\Controllers\Seller\ReviewController;
 use App\Http\Controllers\Seller\ShopController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,9 +21,9 @@ Route::get('/shop/pending', [ShopController::class, 'pending'])->name('shop.pend
 Route::middleware('shop.approved')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // ===== TV5: Đánh giá của shop (người bán xem & trả lời) =====
-    Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
-    Route::patch('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
+    // ===== TV5: Shop reviews (seller views & replies) =====
+    Route::get('/reviews', [\App\Http\Controllers\Seller\ReviewController::class, 'index'])->name('reviews.index');
+    Route::patch('/reviews/{review}/reply', [\App\Http\Controllers\Seller\ReviewController::class, 'reply'])->name('reviews.reply');
 
     // Route::get('/shop/edit', [ShopController::class, 'edit'])->name('shop.edit');
     // Route::put('/shop', [ShopController::class, 'update'])->name('shop.update');

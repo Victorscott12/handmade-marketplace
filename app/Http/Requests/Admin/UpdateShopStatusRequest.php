@@ -46,10 +46,10 @@ class UpdateShopStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.required' => 'Vui lòng chọn trạng thái duyệt cửa hàng.',
-            'status.in' => 'Trạng thái cửa hàng không hợp lệ.',
-            'reject_reason.required_if' => 'Vui lòng nhập lý do từ chối cửa hàng.',
-            'reject_reason.max' => 'Lý do từ chối không được vượt quá 255 ký tự.',
+            'status.required' => 'Please select a shop moderation status.',
+            'status.in' => 'The shop status is invalid.',
+            'reject_reason.required_if' => 'Please enter a reason for rejecting the shop.',
+            'reject_reason.max' => 'The rejection reason may not exceed 255 characters.',
         ];
     }
 }

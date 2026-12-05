@@ -36,7 +36,7 @@ class ReviewController extends Controller
         $product->loadMissing('shop');
 
         if ($product->shop && $product->shop->user_id === $user->id) {
-            abort(403, 'Bạn không thể tự đánh giá sản phẩm của cửa hàng mình.');
+            abort(403, 'You cannot review products from your own shop.');
         }
 
         $completedItemsQuery = OrderItem::query()
@@ -51,17 +51,17 @@ class ReviewController extends Controller
             $orderItem = (clone $completedItemsQuery)->whereKey((int) $requestedOrderItemId)->first();
 
             if (! $orderItem) {
-                abort(403, 'Chỉ người mua có đơn hàng đã hoàn thành cho sản phẩm này mới được đánh giá.');
+                abort(403, 'Only buyers with a completed order for this product can leave a review.');
             }
 
             if ($orderItem->review()->exists()) {
                 return back()
                     ->withInput()
-                    ->with('error', 'Bạn đã đánh giá sản phẩm này cho đơn hàng đã chọn rồi.');
+                    ->with('error', 'You have already reviewed this product for the selected order.');
             }
         } else {
             if (! (clone $completedItemsQuery)->exists()) {
-                abort(403, 'Chỉ người mua có đơn hàng đã hoàn thành mới được đánh giá sản phẩm này.');
+                abort(403, 'Only buyers with a completed order can review this product.');
             }
 
             $orderItem = (clone $completedItemsQuery)->whereDoesntHave('review')->latest('id')->first();
@@ -69,7 +69,7 @@ class ReviewController extends Controller
             if (! $orderItem) {
                 return back()
                     ->withInput()
-                    ->with('error', 'Bạn đã đánh giá tất cả các lượt mua hoàn thành của sản phẩm này.');
+                    ->with('error', 'You have already reviewed all of your completed purchases of this product.');
             }
         }
 
@@ -88,9 +88,9 @@ class ReviewController extends Controller
         } catch (UniqueConstraintViolationException|QueryException $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Đánh giá cho đơn hàng này đã được ghi nhận trước đó.');
+                ->with('error', 'A review for this order has already been recorded.');
         }
 
-        return back()->with('success', 'Cảm ơn bạn đã gửi đánh giá sản phẩm!');
+        return back()->with('success', 'Thank you for reviewing this product!');
     }
 }

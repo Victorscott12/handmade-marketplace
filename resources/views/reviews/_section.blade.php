@@ -14,17 +14,17 @@
 <section id="reviews" class="mt-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="h4 fw-bold mb-1">Đánh giá &amp; Nhận xét từ người mua</h2>
-            <p class="text-muted small mb-0">Chỉ khách hàng có đơn hàng đã hoàn thành mới được phép gửi đánh giá.</p>
+            <h2 class="h4 fw-bold mb-1">Buyer ratings &amp; reviews</h2>
+            <p class="text-muted small mb-0">Only customers with a completed order can submit a review.</p>
         </div>
         @if ($isShopOwner && Route::has('seller.reviews.index'))
             <a href="{{ route('seller.reviews.index') }}" class="btn btn-sm btn-outline-brand">
-                <i class="bi bi-chat-dots me-1"></i>Quản lý đánh giá của shop
+                <i class="bi bi-chat-dots me-1"></i>Manage shop reviews
             </a>
         @endif
     </div>
 
-    {{-- Tổng quan điểm sao & thanh tỷ lệ 5 -> 1 sao --}}
+    {{-- Star rating summary & 5 -> 1 star breakdown bars --}}
     <div class="card shadow-sm mb-4">
         <div class="card-body p-4">
             <div class="row align-items-center g-4">
@@ -35,7 +35,7 @@
                             <i class="bi bi-star{{ $i <= round($avgRating) ? '-fill' : '' }}"></i>
                         @endfor
                     </div>
-                    <div class="text-muted small">Dựa trên <strong>{{ $totalReviews }}</strong> đánh giá hiển thị</div>
+                    <div class="text-muted small">Based on <strong>{{ $totalReviews }}</strong> visible review(s)</div>
                 </div>
                 <div class="col-md-8">
                     @foreach ($breakdown as $star => $bar)
@@ -58,29 +58,29 @@
         </div>
     </div>
 
-    {{-- Form gửi đánh giá --}}
+    {{-- Review submission form --}}
     <div id="review-form-section" class="card shadow-sm mb-4">
         <div class="card-body p-4">
-            <h3 class="h6 fw-bold mb-3"><i class="bi bi-pencil-square text-brand me-2"></i>Viết đánh giá của bạn</h3>
+            <h3 class="h6 fw-bold mb-3"><i class="bi bi-pencil-square text-brand me-2"></i>Write your review</h3>
 
             @guest
                 <div class="alert alert-info mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span>Vui lòng đăng nhập bằng tài khoản đã mua và hoàn thành đơn hàng để gửi đánh giá.</span>
-                    <a href="{{ route('login') }}" class="btn btn-sm btn-brand">Đăng nhập</a>
+                    <span>Please log in with an account that has a completed order for this product to submit a review.</span>
+                    <a href="{{ route('login') }}" class="btn btn-sm btn-brand">Log in</a>
                 </div>
             @else
                 @if ($isShopOwner)
                     <div class="alert alert-secondary mb-0">
-                        Bạn là chủ cửa hàng của sản phẩm này nên không thể tự gửi đánh giá. Bạn có thể trả lời đánh giá của người mua ở danh sách bên dưới.
+                        You own the shop that sells this product, so you cannot review it. You can reply to buyer reviews in the list below.
                     </div>
                 @elseif (auth()->user()->isAdmin())
                     <div class="alert alert-secondary mb-0">
-                        Tài khoản quản trị viên không tham gia đánh giá sản phẩm. Bạn có thể kiểm duyệt đánh giá tại trang quản trị.
+                        Administrator accounts cannot review products. You can moderate reviews from the admin panel.
                     </div>
                 @elseif ($eligibleOrderItems->isNotEmpty())
                     <div class="alert alert-success py-2 px-3 small mb-3">
                         <i class="bi bi-patch-check-fill me-1"></i>
-                        Xác nhận đã mua hàng: Bạn có <strong>{{ $eligibleOrderItems->count() }}</strong> lượt mua đã hoàn thành đủ điều kiện đánh giá.
+                        Verified purchase: you have <strong>{{ $eligibleOrderItems->count() }}</strong> completed purchase(s) eligible for review.
                     </div>
 
                     <form method="POST" action="{{ route('shop.reviews.store', $product) }}">
@@ -90,11 +90,11 @@
                             <input type="hidden" name="order_item_id" value="{{ $eligibleOrderItems->first()->id }}">
                         @else
                             <div class="mb-3">
-                                <label for="orderItemSelect" class="form-label fw-semibold">Chọn đơn hàng đã mua</label>
+                                <label for="orderItemSelect" class="form-label fw-semibold">Select a purchased order</label>
                                 <select id="orderItemSelect" name="order_item_id" class="form-select @error('order_item_id') is-invalid @enderror">
                                     @foreach ($eligibleOrderItems as $item)
                                         <option value="{{ $item->id }}" @selected((string) old('order_item_id') === (string) $item->id)>
-                                            Đơn {{ $item->order?->order_code ?? '#' . $item->order_id }} — SL: {{ $item->quantity }} ({{ $item->order?->created_at?->format('d/m/Y') }})
+                                            Order {{ $item->order?->order_code ?? '#' . $item->order_id }} — Qty: {{ $item->quantity }} ({{ $item->order?->created_at?->format('d/m/Y') }})
                                         </option>
                                     @endforeach
                                 </select>
@@ -103,62 +103,62 @@
                         @endif
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold d-block">Chọn số sao <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold d-block">Select a rating <span class="text-danger">*</span></label>
                             <input type="hidden" name="rating" id="selectedRatingInput" value="{{ old('rating', 5) }}">
                             <div class="d-flex align-items-center gap-3">
-                                <div id="starSelector" class="fs-3 text-warning" style="cursor: pointer;" role="radiogroup" aria-label="Chọn số sao">
+                                <div id="starSelector" class="fs-3 text-warning" style="cursor: pointer;" role="radiogroup" aria-label="Select a rating">
                                     @for ($s = 1; $s <= 5; $s++)
                                         <i class="bi bi-star-fill star-choice" data-star="{{ $s }}"></i>
                                     @endfor
                                 </div>
-                                <span id="ratingDescriptor" class="small fw-semibold text-dark">5 sao (Tuyệt vời)</span>
+                                <span id="ratingDescriptor" class="small fw-semibold text-dark">5 stars (Excellent)</span>
                             </div>
                             @error('rating')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                         </div>
 
                         <div class="mb-3">
-                            <label for="reviewComment" class="form-label fw-semibold">Nội dung đánh giá <span class="text-danger">*</span></label>
+                            <label for="reviewComment" class="form-label fw-semibold">Your review <span class="text-danger">*</span></label>
                             <textarea id="reviewComment" name="comment" rows="3"
                                       class="form-control @error('comment') is-invalid @enderror"
-                                      placeholder="Chia sẻ cảm nhận về chất liệu, độ hoàn thiện và đóng gói sản phẩm..."
+                                      placeholder="Share your thoughts on the materials, finish and packaging..."
                                       required>{{ old('comment') }}</textarea>
                             @error('comment')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
                         <button type="submit" class="btn btn-brand">
-                            <i class="bi bi-send me-1"></i>Gửi đánh giá
+                            <i class="bi bi-send me-1"></i>Submit review
                         </button>
                     </form>
                 @elseif ($userReviews->isNotEmpty())
                     <div class="alert alert-success mb-0">
                         <i class="bi bi-check-circle-fill me-1"></i>
-                        Bạn đã hoàn tất đánh giá cho tất cả các lượt mua sản phẩm này.
+                        You have already reviewed all of your purchases of this product.
                     </div>
                 @else
                     <div class="alert alert-warning mb-0">
                         <i class="bi bi-info-circle me-1"></i>
-                        Chỉ người mua có đơn hàng ở trạng thái <strong>Hoàn thành</strong> mới được gửi đánh giá cho sản phẩm này.
+                        Only buyers with an order in <strong>Completed</strong> status can review this product.
                     </div>
                 @endif
             @endguest
         </div>
     </div>
 
-    {{-- Danh sách đánh giá --}}
+    {{-- Review list --}}
     <div class="d-flex flex-column gap-3">
         @forelse ($reviews as $review)
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <div class="d-flex align-items-center gap-2">
-                            <img src="{{ $review->user?->avatar_url }}" alt="{{ $review->user?->name ?? 'Khách' }}"
+                            <img src="{{ $review->user?->avatar_url }}" alt="{{ $review->user?->name ?? 'Guest' }}"
                                  class="rounded-circle border" width="40" height="40" style="object-fit: cover;">
                             <div>
                                 <div class="fw-bold d-flex flex-wrap align-items-center gap-2">
-                                    <span>{{ $review->user?->name ?? 'Người mua' }}</span>
+                                    <span>{{ $review->user?->name ?? 'Buyer' }}</span>
                                     @if ($review->order_item_id)
                                         <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                            <i class="bi bi-patch-check-fill me-1"></i>Đã mua hàng
+                                            <i class="bi bi-patch-check-fill me-1"></i>Verified purchase
                                         </span>
                                     @endif
                                 </div>
@@ -177,7 +177,7 @@
                     @if ($review->seller_reply)
                         <div class="mt-3 p-3 rounded bg-brand-soft border">
                             <div class="d-flex justify-content-between align-items-center small mb-1">
-                                <strong class="text-brand"><i class="bi bi-shop me-1"></i>Phản hồi từ {{ $product->shop?->name ?? 'Người bán' }}</strong>
+                                <strong class="text-brand"><i class="bi bi-shop me-1"></i>Reply from {{ $product->shop?->name ?? 'Seller' }}</strong>
                                 <span class="text-muted">{{ $review->replied_at?->format('d/m/Y H:i') }}</span>
                             </div>
                             <p class="small mb-0 text-break" style="white-space: pre-line;">{{ $review->seller_reply }}</p>
@@ -192,10 +192,10 @@
                             <div class="input-group input-group-sm">
                                 <input type="text" name="seller_reply" class="form-control"
                                        value="{{ (string) old('review_id') === (string) $review->id ? old('seller_reply') : $review->seller_reply }}"
-                                       placeholder="{{ $review->seller_reply ? 'Cập nhật phản hồi của shop...' : 'Trả lời đánh giá này...' }}"
+                                       placeholder="{{ $review->seller_reply ? 'Update the shop reply...' : 'Reply to this review...' }}"
                                        required>
                                 <button type="submit" class="btn btn-outline-brand">
-                                    {{ $review->seller_reply ? 'Cập nhật phản hồi' : 'Gửi phản hồi' }}
+                                    {{ $review->seller_reply ? 'Update reply' : 'Send reply' }}
                                 </button>
                             </div>
                         </form>
@@ -206,7 +206,7 @@
             <div class="card shadow-sm">
                 <div class="card-body text-center text-muted py-5">
                     <i class="bi bi-chat-square-text fs-1 d-block mb-2"></i>
-                    Chưa có đánh giá nào cho sản phẩm này.
+                    There are no reviews for this product yet.
                 </div>
             </div>
         @endforelse
@@ -226,11 +226,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!selector || !input) return;
 
     const labels = {
-        1: '1 sao (Không hài lòng)',
-        2: '2 sao (Chưa đạt kỳ vọng)',
-        3: '3 sao (Bình thường)',
-        4: '4 sao (Hài lòng)',
-        5: '5 sao (Tuyệt vời)'
+        1: '1 star (Dissatisfied)',
+        2: '2 stars (Below expectations)',
+        3: '3 stars (Average)',
+        4: '4 stars (Satisfied)',
+        5: '5 stars (Excellent)'
     };
 
     const stars = selector.querySelectorAll('.star-choice');

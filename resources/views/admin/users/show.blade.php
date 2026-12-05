@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Chi tiết người dùng: ' . $user->name)
+@section('title', 'User details: ' . $user->name)
 
 @push('styles')
 <style>.bg-brand { background-color: var(--brand) !important; }</style>
@@ -11,7 +11,7 @@
 
 <div class="mb-3">
     <a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+        <i class="bi bi-arrow-left me-1"></i>Back to list
     </a>
 </div>
 
@@ -25,25 +25,25 @@
                 <div class="d-flex justify-content-center gap-2 mb-3">
                     <span class="badge text-bg-secondary text-uppercase">{{ $user->role }}</span>
                     <span class="badge {{ $user->isBlocked() ? 'text-bg-danger' : 'text-bg-success' }}">
-                        {{ $user->isBlocked() ? 'Đã khóa (blocked)' : 'Hoạt động (active)' }}
+                        {{ $user->isBlocked() ? 'Locked (blocked)' : 'Active (active)' }}
                     </span>
                 </div>
 
                 <ul class="list-group list-group-flush text-start small mb-3">
                     <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Số điện thoại</span>
-                        <span>{{ $user->phone ?: 'Chưa cập nhật' }}</span>
+                        <span class="text-muted">Phone number</span>
+                        <span>{{ $user->phone ?: 'Not provided' }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Ngày tham gia</span>
+                        <span class="text-muted">Joined</span>
                         <span>{{ $user->created_at?->format('d/m/Y H:i') }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Số đơn hàng</span>
+                        <span class="text-muted">Orders</span>
                         <span class="fw-semibold">{{ $user->orders_count }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Số đánh giá</span>
+                        <span class="text-muted">Reviews</span>
                         <span class="fw-semibold">{{ $user->reviews_count }}</span>
                     </li>
                 </ul>
@@ -55,7 +55,7 @@
                         <input type="hidden" name="status" value="{{ $user->isBlocked() ? \App\Models\User::STATUS_ACTIVE : \App\Models\User::STATUS_BLOCKED }}">
                         <button type="submit" class="btn w-100 {{ $user->isBlocked() ? 'btn-success' : 'btn-danger' }}">
                             <i class="bi {{ $user->isBlocked() ? 'bi-unlock' : 'bi-lock' }} me-1"></i>
-                            {{ $user->isBlocked() ? 'Mở khóa tài khoản' : 'Khóa tài khoản' }}
+                            {{ $user->isBlocked() ? 'Unlock account' : 'Lock account' }}
                         </button>
                     </form>
                 @endif
@@ -64,11 +64,11 @@
 
         @if ($user->shop)
             <div class="card shadow-sm mt-3">
-                <div class="card-header bg-white fw-bold small">Cửa hàng sở hữu</div>
+                <div class="card-header bg-white fw-bold small">Owned shop</div>
                 <div class="card-body small">
                     <div class="fw-bold">{{ $user->shop->name }}</div>
-                    <div class="text-muted mb-2">Trạng thái: <span class="badge text-bg-light border">{{ $user->shop->status }}</span></div>
-                    <a href="{{ route('admin.shops.index', ['q' => $user->shop->name]) }}" class="btn btn-sm btn-outline-brand">Quản lý cửa hàng</a>
+                    <div class="text-muted mb-2">Status: <span class="badge text-bg-light border">{{ $user->shop->status }}</span></div>
+                    <a href="{{ route('admin.shops.index', ['q' => $user->shop->name]) }}" class="btn btn-sm btn-outline-brand">Manage shop</a>
                 </div>
             </div>
         @endif
@@ -76,16 +76,16 @@
 
     <div class="col-lg-8">
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold">Đơn hàng gần đây</div>
+            <div class="card-header bg-white fw-bold">Recent orders</div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Mã đơn</th>
-                            <th>Cửa hàng</th>
-                            <th>Tổng tiền</th>
-                            <th>Trạng thái</th>
-                            <th>Ngày đặt</th>
+                            <th>Order code</th>
+                            <th>Shop</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Order date</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -98,7 +98,7 @@
                                 <td class="small text-muted">{{ $order->created_at?->format('d/m/Y') }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">Chưa có đơn hàng nào.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted py-3">No orders yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -106,18 +106,18 @@
         </div>
 
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Đánh giá đã gửi</div>
+            <div class="card-header bg-white fw-bold">Submitted reviews</div>
             <div class="list-group list-group-flush">
                 @forelse ($user->reviews as $review)
                     <div class="list-group-item">
                         <div class="d-flex justify-content-between small mb-1">
-                            <strong>{{ $review->product?->name ?? 'Sản phẩm' }}</strong>
+                            <strong>{{ $review->product?->name ?? 'Product' }}</strong>
                             <span class="text-warning">{{ str_repeat('★', $review->rating) }}</span>
                         </div>
                         <p class="small text-muted mb-0">{{ $review->comment }}</p>
                     </div>
                 @empty
-                    <div class="p-3 text-center text-muted small">Người dùng chưa gửi đánh giá nào.</div>
+                    <div class="p-3 text-center text-muted small">This user has not submitted any reviews yet.</div>
                 @endforelse
             </div>
         </div>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Quản lý danh mục')
+@section('title', 'Manage categories')
 
 @push('styles')
 <style>.bg-brand { background-color: var(--brand) !important; }</style>
@@ -11,11 +11,11 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h1 class="h4 fw-bold mb-1">Quản lý danh mục sản phẩm</h1>
-        <p class="text-muted small mb-0">Thêm, sửa và xóa danh mục (chặn xóa khi danh mục đang chứa sản phẩm).</p>
+        <h1 class="h4 fw-bold mb-1">Product category management</h1>
+        <p class="text-muted small mb-0">Add, edit and delete categories (deletion is blocked while a category still has products).</p>
     </div>
     <a href="{{ route('admin.categories.create') }}" class="btn btn-brand">
-        <i class="bi bi-plus-lg me-1"></i>Thêm danh mục
+        <i class="bi bi-plus-lg me-1"></i>Add category
     </a>
 </div>
 
@@ -23,11 +23,11 @@
     <div class="card-body">
         <form method="GET" action="{{ route('admin.categories.index') }}" class="row g-2">
             <div class="col-md-10">
-                <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Tìm theo tên, slug hoặc mô tả...">
+                <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Search by name, slug or description...">
             </div>
             <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-brand w-100"><i class="bi bi-search me-1"></i>Tìm</button>
-                <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-secondary" title="Đặt lại"><i class="bi bi-x-lg"></i></a>
+                <button type="submit" class="btn btn-brand w-100"><i class="bi bi-search me-1"></i>Search</button>
+                <a href="{{ route('admin.categories.index') }}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
             </div>
         </form>
     </div>
@@ -39,13 +39,13 @@
             <thead class="table-light">
                 <tr>
                     <th>ID</th>
-                    <th>Tên danh mục</th>
+                    <th>Category name</th>
                     <th>Slug</th>
-                    <th>Danh mục cha</th>
-                    <th>Sản phẩm</th>
-                    <th>Hiển thị</th>
-                    <th>Thứ tự</th>
-                    <th class="text-end">Thao tác</th>
+                    <th>Parent category</th>
+                    <th>Products</th>
+                    <th>Visible</th>
+                    <th>Sort order</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -62,32 +62,32 @@
                         <td class="small text-muted">{{ $category->parent?->name ?? '—' }}</td>
                         <td>
                             <span class="badge {{ $category->products_count > 0 ? 'text-bg-primary' : 'text-bg-light border text-muted' }}">
-                                {{ $category->products_count }} sản phẩm
+                                {{ $category->products_count }} product(s)
                             </span>
                         </td>
                         <td>
                             <span class="badge {{ $category->is_active ? 'text-bg-success' : 'text-bg-secondary' }}">
-                                {{ $category->is_active ? 'Hiển thị' : 'Ẩn' }}
+                                {{ $category->is_active ? 'Visible' : 'Hidden' }}
                             </span>
                         </td>
                         <td class="small">{{ $category->sort_order }}</td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-sm btn-outline-secondary me-1">
-                                <i class="bi bi-pencil me-1"></i>Sửa
+                                <i class="bi bi-pencil me-1"></i>Edit
                             </a>
                             <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" class="d-inline"
-                                  onsubmit="return confirm('Bạn có chắc muốn xóa danh mục này?');">
+                                  onsubmit="return confirm('Are you sure you want to delete this category?');">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm {{ $category->products_count > 0 ? 'btn-outline-secondary' : 'btn-outline-danger' }}">
-                                    <i class="bi bi-trash me-1"></i>Xóa
+                                    <i class="bi bi-trash me-1"></i>Delete
                                 </button>
                             </form>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-5">Chưa có danh mục nào.</td>
+                        <td colspan="8" class="text-center text-muted py-5">No categories yet.</td>
                     </tr>
                 @endforelse
             </tbody>

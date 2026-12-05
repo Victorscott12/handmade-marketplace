@@ -36,13 +36,13 @@ class StoreReviewRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'rating.required' => 'Vui lòng chọn số sao đánh giá (1 đến 5 sao).',
-            'rating.integer' => 'Số sao đánh giá phải là số nguyên.',
-            'rating.min' => 'Số sao đánh giá tối thiểu là 1.',
-            'rating.max' => 'Số sao đánh giá tối đa là 5.',
-            'comment.required' => 'Vui lòng nhập nội dung đánh giá.',
-            'comment.min' => 'Nội dung đánh giá phải có ít nhất 5 ký tự.',
-            'comment.max' => 'Nội dung đánh giá không được vượt quá 2000 ký tự.',
+            'rating.required' => 'Please select a star rating (1 to 5 stars).',
+            'rating.integer' => 'The star rating must be a whole number.',
+            'rating.min' => 'The minimum star rating is 1.',
+            'rating.max' => 'The maximum star rating is 5.',
+            'comment.required' => 'Please enter your review.',
+            'comment.min' => 'Your review must be at least 5 characters.',
+            'comment.max' => 'Your review may not exceed 2000 characters.',
         ];
     }
 }

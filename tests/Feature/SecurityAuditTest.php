@@ -33,22 +33,22 @@ class SecurityAuditTest extends TestCase
 
         $shop = new Shop([
             'user_id' => $seller->id,
-            'name' => 'Xưởng Nghệ Nhân Bảo Mật',
-            'slug' => 'xuong-nghe-nhan-bao-mat',
+            'name' => 'Security Artisan Workshop',
+            'slug' => 'security-artisan-workshop',
         ]);
         $shop->forceFill(['status' => Shop::STATUS_APPROVED])->save();
 
         $category = Category::create([
-            'name' => 'Gốm sứ nghệ thuật',
-            'slug' => 'gom-su-nghe-thuat',
+            'name' => 'Art ceramics',
+            'slug' => 'art-ceramics',
         ]);
 
         $product = new Product([
             'shop_id' => $shop->id,
             'category_id' => $category->id,
-            'name' => 'Bình hoa gốm men ngọc',
-            'slug' => 'binh-hoa-gom-men-ngoc',
-            'description' => 'Sản phẩm dùng kiểm thử bảo mật',
+            'name' => 'Celadon ceramic vase',
+            'slug' => 'celadon-ceramic-vase',
+            'description' => 'Product used for security testing',
             'price' => 300000,
             'stock' => 10,
         ]);
@@ -98,30 +98,30 @@ class SecurityAuditTest extends TestCase
             $this->actingAs($admin)
                 ->get(route('admin.users.index', ['q' => $payload]))
                 ->assertOk()
-                ->assertSee('Không tìm thấy người dùng phù hợp.');
+                ->assertSee('No matching users found.');
 
             $this->actingAs($admin)
                 ->get(route('admin.shops.index', ['q' => $payload]))
                 ->assertOk()
-                ->assertSee('Không có cửa hàng nào phù hợp.');
+                ->assertSee('No matching shops found.');
 
             $this->actingAs($admin)
                 ->get(route('admin.products.index', ['q' => $payload]))
                 ->assertOk()
-                ->assertSee('Không có sản phẩm nào phù hợp.');
+                ->assertSee('No matching products found.');
 
             $this->actingAs($admin)
                 ->get(route('admin.categories.index', ['q' => $payload]))
                 ->assertOk()
-                ->assertSee('Chưa có danh mục nào.');
+                ->assertSee('No categories yet.');
 
             $this->actingAs($admin)
                 ->get(route('admin.reviews.index', ['q' => $payload]))
                 ->assertOk()
-                ->assertSee('Chưa có đánh giá nào phù hợp.');
+                ->assertSee('No matching reviews found.');
         }
 
-        // Bảng và dữ liệu vẫn nguyên vẹn
+        // Tables and data remain intact
         $this->assertDatabaseCount('users', 3);
         $this->assertDatabaseCount('products', 1);
         $this->assertDatabaseCount('shops', 1);
@@ -140,24 +140,24 @@ class SecurityAuditTest extends TestCase
         $scriptPayload = "<script>alert('XSS')</script>";
         $imgPayload = '<img src=x onerror=alert("XSS")>';
 
-        // 1. Stored XSS trong bình luận đánh giá của người mua
+        // 1. Stored XSS in the buyer review comment
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 5,
-                'comment' => "Đánh giá thử {$scriptPayload}",
+                'comment' => "Test review {$scriptPayload}",
             ])
             ->assertRedirect();
 
         $review = Review::firstOrFail();
 
-        // 2. Stored XSS trong phản hồi của người bán
+        // 2. Stored XSS in the seller reply
         $this->actingAs($seller)
             ->patch(route('seller.reviews.reply', $review), [
-                'seller_reply' => "Cảm ơn {$imgPayload}",
+                'seller_reply' => "Thanks {$imgPayload}",
             ])
             ->assertRedirect();
 
-        // Kiểm tra trang đánh giá công khai escape toàn bộ
+        // Verify the public reviews page escapes everything
         $publicView = $this->get(route('products.reviews', $product));
         $publicView->assertOk()
             ->assertDontSee($scriptPayload, false)
@@ -165,25 +165,25 @@ class SecurityAuditTest extends TestCase
             ->assertSee('&lt;script&gt;alert(&#039;XSS&#039;)&lt;/script&gt;', false)
             ->assertSee('&lt;img src=x onerror=alert(&quot;XSS&quot;)&gt;', false);
 
-        // Kiểm tra trang đánh giá của seller escape toàn bộ
+        // Verify the seller reviews page escapes everything
         $this->actingAs($seller)
             ->get(route('seller.reviews.index'))
             ->assertOk()
             ->assertDontSee($scriptPayload, false)
             ->assertDontSee($imgPayload, false);
 
-        // Kiểm tra trang kiểm duyệt đánh giá của admin escape toàn bộ
+        // Verify the admin review moderation page escapes everything
         $this->actingAs($admin)
             ->get(route('admin.reviews.index'))
             ->assertOk()
             ->assertDontSee($scriptPayload, false)
             ->assertDontSee($imgPayload, false);
 
-        // 3. Stored XSS trong tên danh mục
+        // 3. Stored XSS in the category name
         $this->actingAs($admin)
             ->post(route('admin.categories.store'), [
-                'name' => "Đồ da {$scriptPayload}",
-                'slug' => 'do-da-xss-test',
+                'name' => "Leather goods {$scriptPayload}",
+                'slug' => 'leather-goods-xss-test',
                 'sort_order' => 1,
                 'is_active' => 1,
             ])
@@ -195,11 +195,11 @@ class SecurityAuditTest extends TestCase
             ->assertDontSee($scriptPayload, false)
             ->assertSee('&lt;script&gt;alert(&#039;XSS&#039;)&lt;/script&gt;', false);
 
-        // 4. Stored XSS trong lý do từ chối shop & sản phẩm
+        // 4. Stored XSS in shop & product rejection reasons
         $this->actingAs($admin)
             ->patch(route('admin.shops.status', $shop), [
                 'status' => Shop::STATUS_REJECTED,
-                'reject_reason' => "Từ chối {$scriptPayload}",
+                'reject_reason' => "Rejected {$scriptPayload}",
             ])
             ->assertRedirect();
 
@@ -212,7 +212,7 @@ class SecurityAuditTest extends TestCase
         $this->actingAs($admin)
             ->patch(route('admin.products.status', $product), [
                 'status' => Product::STATUS_REJECTED,
-                'reject_reason' => "Lỗi {$imgPayload}",
+                'reject_reason' => "Error {$imgPayload}",
             ])
             ->assertRedirect();
 
@@ -249,31 +249,31 @@ class SecurityAuditTest extends TestCase
         $buyer = $data['buyer'];
         $product = $data['product'];
 
-        // 1. Xác nhận các form Blade đều nhúng trường _token (@csrf)
+        // 1. Confirm every Blade form embeds the _token field (@csrf)
         $this->actingAs($admin)->get(route('admin.users.index'))->assertOk()->assertSee('name="_token"', false);
         $this->actingAs($admin)->get(route('admin.shops.index'))->assertOk()->assertSee('name="_token"', false);
         $this->actingAs($admin)->get(route('admin.products.index'))->assertOk()->assertSee('name="_token"', false);
         $this->actingAs($admin)->get(route('admin.categories.create'))->assertOk()->assertSee('name="_token"', false);
         $this->actingAs($buyer)->get(route('products.reviews', $product))->assertOk()->assertSee('name="_token"', false);
 
-        // 2. Xác nhận ValidateCsrfToken nằm trong nhóm middleware 'web' (sau khi Http Kernel sync vào router)
+        // 2. Confirm ValidateCsrfToken is in the 'web' middleware group (after the HTTP Kernel syncs it into the router)
         $webMiddlewares = $this->app['router']->getMiddlewareGroups()['web'] ?? [];
         $this->assertContains(ValidateCsrfToken::class, $webMiddlewares);
 
-        // 3. Kiểm thử thực thi ValidateCsrfToken khi chạy request giả lập ngoài môi trường testing
+        // 3. Exercise ValidateCsrfToken with simulated requests outside the testing environment
         $originalEnv = $this->app['env'];
         $this->app['env'] = 'local';
 
         try {
-            // Thiếu CSRF token -> 419 Page Expired
+            // Missing CSRF token -> 419 Page Expired
             $this->actingAs($buyer)
                 ->post(route('shop.reviews.store', $product), [
                     'rating' => 5,
-                    'comment' => 'Gửi đánh giá thiếu CSRF token',
+                    'comment' => 'Review submitted without a CSRF token',
                 ])
                 ->assertStatus(419);
 
-            // CSRF token giả mạo -> 419 Page Expired
+            // Forged CSRF token -> 419 Page Expired
             $this->actingAs($admin)
                 ->withSession(['_token' => 'valid-session-token'])
                 ->patch(route('admin.users.update', $buyer), [
@@ -285,13 +285,13 @@ class SecurityAuditTest extends TestCase
             $this->assertSame(User::STATUS_ACTIVE, $buyer->fresh()->status);
             $this->assertDatabaseCount('reviews', 0);
 
-            // CSRF token hợp lệ -> thành công
+            // Valid CSRF token -> success
             $this->actingAs($buyer)
                 ->withSession(['_token' => 'valid-session-token'])
                 ->post(route('shop.reviews.store', $product), [
                     '_token' => 'valid-session-token',
                     'rating' => 5,
-                    'comment' => 'Gửi đánh giá hợp lệ kèm đúng CSRF token.',
+                    'comment' => 'Valid review submitted with the correct CSRF token.',
                 ])
                 ->assertRedirect()
                 ->assertSessionHas('success');
@@ -300,12 +300,12 @@ class SecurityAuditTest extends TestCase
 
             $review = Review::firstOrFail();
 
-            // Seller trả lời thiếu CSRF token -> 419
+            // Seller reply with an invalid CSRF token -> 419
             $this->actingAs($seller)
                 ->withSession(['_token' => 'valid-session-token'])
                 ->patch(route('seller.reviews.reply', $review), [
                     '_token' => 'wrong-token',
-                    'seller_reply' => 'Giả mạo CSRF',
+                    'seller_reply' => 'Forged CSRF',
                 ])
                 ->assertStatus(419);
 

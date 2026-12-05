@@ -54,14 +54,14 @@ class UserController extends Controller
         $newStatus = $request->validated('status');
 
         if ($user->id === $request->user()->id && $newStatus === User::STATUS_BLOCKED) {
-            return back()->with('error', 'Không thể tự khóa tài khoản quản trị viên của chính mình.');
+            return back()->with('error', 'You cannot lock your own administrator account.');
         }
 
         $user->forceFill(['status' => $newStatus])->save();
 
         $message = $newStatus === User::STATUS_BLOCKED
-            ? "Đã khóa tài khoản {$user->name} ({$user->email})."
-            : "Đã mở khóa tài khoản {$user->name} ({$user->email}).";
+            ? "Account {$user->name} ({$user->email}) has been locked."
+            : "Account {$user->name} ({$user->email}) has been unlocked.";
 
         return back()->with('success', $message);
     }

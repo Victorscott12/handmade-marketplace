@@ -70,10 +70,10 @@ class ProductController extends Controller
         ])->save();
 
         $message = match ($newStatus) {
-            Product::STATUS_ACTIVE => "Đã duyệt sản phẩm \"{$product->name}\".",
-            Product::STATUS_REJECTED => "Đã từ chối sản phẩm \"{$product->name}\".",
-            Product::STATUS_HIDDEN => "Đã ẩn sản phẩm \"{$product->name}\".",
-            default => "Đã cập nhật trạng thái sản phẩm \"{$product->name}\".",
+            Product::STATUS_ACTIVE => "Product \"{$product->name}\" approved.",
+            Product::STATUS_REJECTED => "Product \"{$product->name}\" rejected.",
+            Product::STATUS_HIDDEN => "Product \"{$product->name}\" hidden.",
+            default => "Product \"{$product->name}\" status updated.",
         };
 
         return back()->with('success', $message);

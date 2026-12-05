@@ -72,10 +72,10 @@ class ShopController extends Controller
         });
 
         $message = match ($newStatus) {
-            Shop::STATUS_APPROVED => "Đã duyệt cửa hàng \"{$shop->name}\".",
-            Shop::STATUS_REJECTED => "Đã từ chối cửa hàng \"{$shop->name}\".",
-            Shop::STATUS_SUSPENDED => "Đã tạm khóa cửa hàng \"{$shop->name}\".",
-            default => "Đã cập nhật trạng thái cửa hàng \"{$shop->name}\".",
+            Shop::STATUS_APPROVED => "Shop \"{$shop->name}\" approved.",
+            Shop::STATUS_REJECTED => "Shop \"{$shop->name}\" rejected.",
+            Shop::STATUS_SUSPENDED => "Shop \"{$shop->name}\" suspended.",
+            default => "Shop \"{$shop->name}\" status updated.",
         };
 
         return back()->with('success', $message);

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Quản trị hệ thống')
+@section('title', 'System administration')
 
 @push('styles')
 <style>
@@ -16,11 +16,11 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h1 class="h4 fw-bold mb-1">Thống kê tổng quan hệ thống</h1>
-        <p class="text-muted small mb-0">Theo dõi doanh thu, đơn hàng, cửa hàng và hàng đợi kiểm duyệt.</p>
+        <h1 class="h4 fw-bold mb-1">System overview</h1>
+        <p class="text-muted small mb-0">Track revenue, orders, shops and the moderation queue.</p>
     </div>
     <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-clockwise me-1"></i> Làm mới
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
     </a>
 </div>
 
@@ -29,14 +29,14 @@
     <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm mb-4" role="alert">
         <div>
             <i class="bi bi-bell-fill me-2"></i>
-            Có <strong>{{ $stats['pending_shops'] }}</strong> cửa hàng và <strong>{{ $stats['pending_products'] }}</strong> sản phẩm đang chờ quản trị viên duyệt.
+            <strong>{{ $stats['pending_shops'] }}</strong> shop(s) and <strong>{{ $stats['pending_products'] }}</strong> product(s) are awaiting admin approval.
         </div>
         <div class="d-flex gap-2">
             @if ($stats['pending_shops'] > 0)
-                <a href="{{ route('admin.shops.index', ['status' => \App\Models\Shop::STATUS_PENDING]) }}" class="btn btn-sm btn-dark">Duyệt cửa hàng</a>
+                <a href="{{ route('admin.shops.index', ['status' => \App\Models\Shop::STATUS_PENDING]) }}" class="btn btn-sm btn-dark">Review shops</a>
             @endif
             @if ($stats['pending_products'] > 0)
-                <a href="{{ route('admin.products.index', ['status' => \App\Models\Product::STATUS_PENDING]) }}" class="btn btn-sm btn-outline-dark">Duyệt sản phẩm</a>
+                <a href="{{ route('admin.products.index', ['status' => \App\Models\Product::STATUS_PENDING]) }}" class="btn btn-sm btn-outline-dark">Review products</a>
             @endif
         </div>
     </div>
@@ -44,14 +44,14 @@
 
 <div class="row g-3 mb-4">
     @foreach ([
-        ['bi-cash-coin', 'Doanh thu (đơn hoàn thành)', number_format($stats['revenue'], 0, ',', '.') . ' đ', null, 'text-success'],
-        ['bi-receipt', 'Tổng đơn hàng', number_format($stats['orders']), null, 'text-primary'],
-        ['bi-hourglass-split', 'Cửa hàng chờ duyệt', number_format($stats['pending_shops']), route('admin.shops.index', ['status' => \App\Models\Shop::STATUS_PENDING]), 'text-warning'],
-        ['bi-box-seam', 'Sản phẩm chờ duyệt', number_format($stats['pending_products']), route('admin.products.index', ['status' => \App\Models\Product::STATUS_PENDING]), 'text-warning'],
-        ['bi-people', 'Tổng người dùng', number_format($stats['users']), route('admin.users.index'), 'text-secondary'],
-        ['bi-shop', 'Nghệ nhân / Shop đã duyệt', number_format($stats['sellers']) . ' / ' . number_format($stats['approved_shops']), route('admin.shops.index'), 'text-info'],
-        ['bi-lock', 'Tài khoản đang khóa', number_format($stats['blocked_users']), route('admin.users.index', ['status' => \App\Models\User::STATUS_BLOCKED]), 'text-danger'],
-        ['bi-eye-slash', 'Đánh giá đã ẩn', number_format($stats['hidden_reviews']), route('admin.reviews.index', ['status' => \App\Models\Review::STATUS_HIDDEN]), 'text-danger'],
+        ['bi-cash-coin', 'Revenue (completed orders)', number_format($stats['revenue'], 0, ',', '.') . ' VND', null, 'text-success'],
+        ['bi-receipt', 'Total orders', number_format($stats['orders']), null, 'text-primary'],
+        ['bi-hourglass-split', 'Shops pending approval', number_format($stats['pending_shops']), route('admin.shops.index', ['status' => \App\Models\Shop::STATUS_PENDING]), 'text-warning'],
+        ['bi-box-seam', 'Products pending approval', number_format($stats['pending_products']), route('admin.products.index', ['status' => \App\Models\Product::STATUS_PENDING]), 'text-warning'],
+        ['bi-people', 'Total users', number_format($stats['users']), route('admin.users.index'), 'text-secondary'],
+        ['bi-shop', 'Sellers / Approved shops', number_format($stats['sellers']) . ' / ' . number_format($stats['approved_shops']), route('admin.shops.index'), 'text-info'],
+        ['bi-lock', 'Locked accounts', number_format($stats['blocked_users']), route('admin.users.index', ['status' => \App\Models\User::STATUS_BLOCKED]), 'text-danger'],
+        ['bi-eye-slash', 'Hidden reviews', number_format($stats['hidden_reviews']), route('admin.reviews.index', ['status' => \App\Models\Review::STATUS_HIDDEN]), 'text-danger'],
     ] as [$icon, $label, $value, $url, $accentClass])
         <div class="col-6 col-lg-3">
             <div class="card shadow-sm stat-card h-100">
@@ -60,7 +60,7 @@
                     <div class="text-muted small mt-2">{{ $label }}</div>
                     <div class="h5 fw-bold mb-0 mt-1">{{ $value }}</div>
                     @if ($url)
-                        <a href="{{ $url }}" class="stretched-link small text-decoration-none d-inline-block mt-2">Xem chi tiết &rarr;</a>
+                        <a href="{{ $url }}" class="stretched-link small text-decoration-none d-inline-block mt-2">View details &rarr;</a>
                     @endif
                 </div>
             </div>
@@ -72,12 +72,12 @@
     <div class="col-lg-8">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h2 class="h6 fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2 text-brand"></i>Doanh thu đơn hoàn thành theo tháng (VND)</h2>
-                <span class="badge bg-light text-secondary border">Thời gian thực</span>
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2 text-brand"></i>Monthly revenue from completed orders (VND)</h2>
+                <span class="badge bg-light text-secondary border">Real time</span>
             </div>
             <div class="card-body">
                 @if (empty($revenueLabels))
-                    <div class="text-center text-muted py-5">Chưa có đơn hàng hoàn thành để vẽ biểu đồ doanh thu.</div>
+                    <div class="text-center text-muted py-5">No completed orders yet to chart revenue.</div>
                 @else
                     <canvas id="revenueTrendChart" height="120"></canvas>
                 @endif
@@ -88,12 +88,12 @@
     <div class="col-lg-4">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h2 class="h6 fw-bold mb-0"><i class="bi bi-pie-chart me-2 text-brand"></i>Sản phẩm theo danh mục</h2>
-                <a href="{{ route('admin.categories.index') }}" class="small text-decoration-none">Quản lý &rarr;</a>
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-pie-chart me-2 text-brand"></i>Products by category</h2>
+                <a href="{{ route('admin.categories.index') }}" class="small text-decoration-none">Manage &rarr;</a>
             </div>
             <div class="card-body d-flex flex-column justify-content-center">
                 @if (empty($categoryLabels))
-                    <div class="text-center text-muted py-5">Chưa có danh mục.</div>
+                    <div class="text-center text-muted py-5">No categories yet.</div>
                 @else
                     <canvas id="categoryPieChart" height="220"></canvas>
                 @endif
@@ -104,20 +104,20 @@
 
 <div class="card shadow-sm">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h2 class="h6 fw-bold mb-0"><i class="bi bi-bag-check me-2 text-brand"></i>Đơn hàng gần đây</h2>
-        <span class="small text-muted">Hiển thị {{ $recentOrders->count() }} đơn mới nhất</span>
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-bag-check me-2 text-brand"></i>Recent orders</h2>
+        <span class="small text-muted">Showing the {{ $recentOrders->count() }} latest orders</span>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Mã đơn</th>
-                    <th>Khách hàng</th>
-                    <th>Cửa hàng</th>
-                    <th>Tổng tiền</th>
-                    <th>Thanh toán</th>
-                    <th>Trạng thái</th>
-                    <th>Ngày tạo</th>
+                    <th>Order code</th>
+                    <th>Customer</th>
+                    <th>Shop</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Created at</th>
                 </tr>
             </thead>
             <tbody>
@@ -142,7 +142,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">Chưa có đơn hàng nào trong hệ thống.</td>
+                        <td colspan="7" class="text-center text-muted py-4">There are no orders in the system yet.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
             data: {
                 labels: @json($revenueLabels),
                 datasets: [{
-                    label: 'Doanh thu (VND)',
+                    label: 'Revenue (VND)',
                     data: @json($revenueValues),
                     backgroundColor: 'rgba(181, 101, 29, 0.14)',
                     borderColor: '#b5651d',

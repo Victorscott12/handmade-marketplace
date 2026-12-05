@@ -48,13 +48,13 @@ class ReviewController extends Controller
         abort_unless(
             $review->product && $review->product->shop_id === $shop->id,
             403,
-            'Bạn chỉ có quyền trả lời đánh giá cho sản phẩm thuộc cửa hàng của mình.'
+            'You can only reply to reviews of products from your own shop.'
         );
 
         abort_if(
             $review->status !== Review::STATUS_VISIBLE,
             403,
-            'Không thể trả lời đánh giá đang bị quản trị viên ẩn.'
+            'You cannot reply to a review that has been hidden by an administrator.'
         );
 
         $review->forceFill([
@@ -62,6 +62,6 @@ class ReviewController extends Controller
             'replied_at' => now(),
         ])->save();
 
-        return back()->with('success', 'Đã gửi phản hồi cho đánh giá của khách hàng.');
+        return back()->with('success', 'Your reply to the customer review has been posted.');
     }
 }

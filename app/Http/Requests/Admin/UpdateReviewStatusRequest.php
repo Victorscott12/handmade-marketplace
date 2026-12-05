@@ -23,8 +23,8 @@ class UpdateReviewStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.required' => 'Vui lòng chọn trạng thái hiển thị của đánh giá.',
-            'status.in' => 'Trạng thái đánh giá không hợp lệ.',
+            'status.required' => 'Please select a review visibility status.',
+            'status.in' => 'The review status is invalid.',
         ];
     }
 }

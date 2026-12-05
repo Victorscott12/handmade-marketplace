@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Duyệt sản phẩm thủ công')
+@section('title', 'Handmade product approval')
 
 @push('styles')
 <style>.bg-brand { background-color: var(--brand) !important; }</style>
@@ -11,18 +11,18 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h1 class="h4 fw-bold mb-1">Kiểm duyệt sản phẩm thủ công</h1>
-        <p class="text-muted small mb-0">Duyệt sản phẩm mới để hiển thị ra gian hàng công khai, hoặc từ chối kèm lý do.</p>
+        <h1 class="h4 fw-bold mb-1">Handmade product moderation</h1>
+        <p class="text-muted small mb-0">Approve new products so they appear in public storefronts, or reject them with a reason.</p>
     </div>
 </div>
 
 <div class="d-flex flex-wrap gap-2 mb-3">
     @foreach ([
-        '' => ['Tất cả', array_sum($statusCounts)],
-        \App\Models\Product::STATUS_PENDING => ['Chờ duyệt', $statusCounts[\App\Models\Product::STATUS_PENDING] ?? 0],
-        \App\Models\Product::STATUS_ACTIVE => ['Đang bán', $statusCounts[\App\Models\Product::STATUS_ACTIVE] ?? 0],
-        \App\Models\Product::STATUS_REJECTED => ['Đã từ chối', $statusCounts[\App\Models\Product::STATUS_REJECTED] ?? 0],
-        \App\Models\Product::STATUS_HIDDEN => ['Đã ẩn', $statusCounts[\App\Models\Product::STATUS_HIDDEN] ?? 0],
+        '' => ['All', array_sum($statusCounts)],
+        \App\Models\Product::STATUS_PENDING => ['Pending', $statusCounts[\App\Models\Product::STATUS_PENDING] ?? 0],
+        \App\Models\Product::STATUS_ACTIVE => ['On sale', $statusCounts[\App\Models\Product::STATUS_ACTIVE] ?? 0],
+        \App\Models\Product::STATUS_REJECTED => ['Rejected', $statusCounts[\App\Models\Product::STATUS_REJECTED] ?? 0],
+        \App\Models\Product::STATUS_HIDDEN => ['Hidden', $statusCounts[\App\Models\Product::STATUS_HIDDEN] ?? 0],
     ] as $key => [$label, $count])
         <a href="{{ route('admin.products.index', array_filter(['status' => $key, 'q' => $search, 'category_id' => $categoryId])) }}"
            class="btn btn-sm {{ $status === $key ? 'btn-brand' : 'btn-outline-secondary' }}">
@@ -36,19 +36,19 @@
         <form method="GET" action="{{ route('admin.products.index') }}" class="row g-2">
             <input type="hidden" name="status" value="{{ $status }}">
             <div class="col-md-6">
-                <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Tìm tên sản phẩm, mô tả hoặc tên cửa hàng...">
+                <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Search by product name, description or shop name...">
             </div>
             <div class="col-md-4">
                 <select name="category_id" class="form-select">
-                    <option value="">Tất cả danh mục</option>
+                    <option value="">All categories</option>
                     @foreach ($categories as $cat)
                         <option value="{{ $cat->id }}" @selected($categoryId === $cat->id)>{{ $cat->name }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-brand w-100"><i class="bi bi-funnel me-1"></i>Lọc</button>
-                <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="bi bi-x-lg"></i></a>
+                <button type="submit" class="btn btn-brand w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary" title="Clear filters"><i class="bi bi-x-lg"></i></a>
             </div>
         </form>
     </div>
@@ -59,12 +59,12 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Sản phẩm</th>
-                    <th>Danh mục</th>
-                    <th>Cửa hàng / Nghệ nhân</th>
-                    <th>Giá &amp; Tồn kho</th>
-                    <th>Trạng thái</th>
-                    <th class="text-end">Kiểm duyệt</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Shop / Artisan</th>
+                    <th>Price &amp; Stock</th>
+                    <th>Status</th>
+                    <th class="text-end">Moderation</th>
                 </tr>
             </thead>
             <tbody>
@@ -77,7 +77,7 @@
                                     <div class="fw-bold">{{ $product->name }}</div>
                                     <div class="small text-muted text-truncate" style="max-width: 240px;">{{ $product->description }}</div>
                                     @if ($product->reject_reason)
-                                        <div class="small text-danger"><strong>Lý do từ chối:</strong> {{ $product->reject_reason }}</div>
+                                        <div class="small text-danger"><strong>Rejection reason:</strong> {{ $product->reject_reason }}</div>
                                     @endif
                                 </div>
                             </div>
@@ -91,15 +91,15 @@
                         </td>
                         <td>
                             <div class="fw-bold text-brand">{{ $product->price_formatted }}</div>
-                            <div class="small text-muted">Kho: {{ $product->stock }}</div>
+                            <div class="small text-muted">Stock: {{ $product->stock }}</div>
                         </td>
                         <td>
                             @php
                                 $badge = match ($product->status) {
-                                    \App\Models\Product::STATUS_ACTIVE => ['text-bg-success', 'Đang bán'],
-                                    \App\Models\Product::STATUS_REJECTED => ['text-bg-danger', 'Từ chối'],
-                                    \App\Models\Product::STATUS_HIDDEN => ['text-bg-secondary', 'Đã ẩn'],
-                                    default => ['text-bg-warning', 'Chờ duyệt'],
+                                    \App\Models\Product::STATUS_ACTIVE => ['text-bg-success', 'On sale'],
+                                    \App\Models\Product::STATUS_REJECTED => ['text-bg-danger', 'Rejected'],
+                                    \App\Models\Product::STATUS_HIDDEN => ['text-bg-secondary', 'Hidden'],
+                                    default => ['text-bg-warning', 'Pending'],
                                 };
                             @endphp
                             <span class="badge {{ $badge[0] }}">{{ $badge[1] }}</span>
@@ -111,7 +111,7 @@
                                     @method('PATCH')
                                     <input type="hidden" name="status" value="{{ \App\Models\Product::STATUS_ACTIVE }}">
                                     <button type="submit" class="btn btn-sm btn-success">
-                                        <i class="bi bi-check-lg me-1"></i>Duyệt
+                                        <i class="bi bi-check-lg me-1"></i>Approve
                                     </button>
                                 </form>
                             @endif
@@ -119,7 +119,7 @@
                             @if ($product->status !== \App\Models\Product::STATUS_REJECTED)
                                 <button type="button" class="btn btn-sm btn-outline-danger"
                                         data-bs-toggle="modal" data-bs-target="#rejectProductModal{{ $product->id }}">
-                                    <i class="bi bi-x-lg me-1"></i>Từ chối
+                                    <i class="bi bi-x-lg me-1"></i>Reject
                                 </button>
                             @endif
 
@@ -129,7 +129,7 @@
                                     @method('PATCH')
                                     <input type="hidden" name="status" value="{{ \App\Models\Product::STATUS_HIDDEN }}">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                        <i class="bi bi-eye-slash me-1"></i>Ẩn
+                                        <i class="bi bi-eye-slash me-1"></i>Hide
                                     </button>
                                 </form>
                             @endif
@@ -137,7 +137,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-5">Không có sản phẩm nào phù hợp.</td>
+                        <td colspan="6" class="text-center text-muted py-5">No matching products found.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -157,17 +157,17 @@
                     @method('PATCH')
                     <input type="hidden" name="status" value="{{ \App\Models\Product::STATUS_REJECTED }}">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Từ chối sản phẩm: {{ $product->name }}</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                        <h5 class="modal-title fw-bold">Reject product: {{ $product->name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <label class="form-label fw-semibold">Lý do từ chối <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">Rejection reason <span class="text-danger">*</span></label>
                         <textarea name="reject_reason" class="form-control" rows="3" maxlength="255" required
-                                  placeholder="Nhập lý do sản phẩm chưa đạt tiêu chuẩn..."></textarea>
+                                  placeholder="Explain why the product does not meet the standards..."></textarea>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-danger">Xác nhận từ chối</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Confirm rejection</button>
                     </div>
                 </form>
             </div>

@@ -51,7 +51,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Đã tạo danh mục \"{$category->name}\".");
+            ->with('success', "Category \"{$category->name}\" created.");
     }
 
     public function edit(Category $category): View
@@ -72,7 +72,7 @@ class CategoryController extends Controller
         if (! empty($data['parent_id']) && $category->children()->exists()) {
             return back()
                 ->withInput()
-                ->withErrors(['parent_id' => 'Danh mục đang có danh mục con nên không thể chọn làm danh mục con của danh mục khác.']);
+                ->withErrors(['parent_id' => 'This category has subcategories, so it cannot be made a subcategory of another category.']);
         }
 
         $data['slug'] = $data['slug'] ?: $this->uniqueSlug($data['name'], $category->id);
@@ -81,7 +81,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Đã cập nhật danh mục \"{$category->name}\".");
+            ->with('success', "Category \"{$category->name}\" updated.");
     }
 
     public function destroy(Category $category): RedirectResponse
@@ -91,7 +91,7 @@ class CategoryController extends Controller
         if ($productCount > 0) {
             return back()->with(
                 'error',
-                "Không thể xóa danh mục \"{$category->name}\" vì đang có {$productCount} sản phẩm liên kết."
+                "Cannot delete category \"{$category->name}\" because it still has {$productCount} linked product(s)."
             );
         }
 
@@ -100,7 +100,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Đã xóa danh mục \"{$name}\".");
+            ->with('success', "Category \"{$name}\" deleted.");
     }
 
     private function uniqueSlug(string $name, ?int $ignoreId = null): string

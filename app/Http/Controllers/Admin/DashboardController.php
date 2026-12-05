@@ -41,7 +41,7 @@ class DashboardController extends Controller
         $categoryLabels = $categoriesBreakdown->pluck('name')->values()->all();
         $categoryCounts = $categoriesBreakdown->pluck('products_count')->map(fn ($c) => (int) $c)->values()->all();
 
-        // Tổng hợp doanh thu theo tháng trên Collection để tương thích cả MySQL và SQLite (test)
+        // Aggregate monthly revenue on a Collection to stay compatible with both MySQL and SQLite (tests)
         $monthlyRevenue = Order::where('status', Order::STATUS_COMPLETED)
             ->select('total', 'created_at')
             ->orderBy('created_at')

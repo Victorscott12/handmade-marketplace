@@ -25,20 +25,20 @@ class AdminManagementTest extends TestCase
         return $user;
     }
 
-    private function createShop(User $owner, string $status = Shop::STATUS_PENDING, string $name = 'Xưởng Thủ Công Test'): Shop
+    private function createShop(User $owner, string $status = Shop::STATUS_PENDING, string $name = 'Handicraft Workshop Test'): Shop
     {
         $shop = new Shop([
             'user_id' => $owner->id,
             'name' => $name,
             'slug' => Str::slug($name).'-'.Str::random(5),
-            'description' => 'Mô tả cửa hàng test',
+            'description' => 'Test shop description',
         ]);
         $shop->forceFill(['status' => $status])->save();
 
         return $shop;
     }
 
-    private function createCategory(string $name = 'Gốm sứ'): Category
+    private function createCategory(string $name = 'Ceramics'): Category
     {
         return Category::create([
             'name' => $name,
@@ -48,14 +48,14 @@ class AdminManagementTest extends TestCase
         ]);
     }
 
-    private function createProduct(Shop $shop, Category $category, string $status = Product::STATUS_PENDING, string $name = 'Bình gốm mẫu'): Product
+    private function createProduct(Shop $shop, Category $category, string $status = Product::STATUS_PENDING, string $name = 'Sample ceramic vase'): Product
     {
         $product = new Product([
             'shop_id' => $shop->id,
             'category_id' => $category->id,
             'name' => $name,
             'slug' => Str::slug($name).'-'.Str::random(5),
-            'description' => 'Sản phẩm làm thủ công',
+            'description' => 'Handmade product',
             'price' => 250000,
             'stock' => 10,
         ]);
@@ -102,13 +102,13 @@ class AdminManagementTest extends TestCase
         $buyer = $this->createUser(User::ROLE_BUYER);
         $this->createUser(User::ROLE_BUYER, User::STATUS_BLOCKED);
 
-        $approvedShop = $this->createShop($seller, Shop::STATUS_APPROVED, 'Shop Đã Duyệt');
+        $approvedShop = $this->createShop($seller, Shop::STATUS_APPROVED, 'Approved Shop');
         $pendingSeller = $this->createUser(User::ROLE_SELLER);
-        $this->createShop($pendingSeller, Shop::STATUS_PENDING, 'Shop Chờ Duyệt');
+        $this->createShop($pendingSeller, Shop::STATUS_PENDING, 'Pending Shop');
 
-        $category = $this->createCategory('Đồ gỗ');
-        $this->createProduct($approvedShop, $category, Product::STATUS_ACTIVE, 'Tượng gỗ');
-        $this->createProduct($approvedShop, $category, Product::STATUS_PENDING, 'Đĩa gỗ chờ duyệt');
+        $category = $this->createCategory('Woodwork');
+        $this->createProduct($approvedShop, $category, Product::STATUS_ACTIVE, 'Wooden statue');
+        $this->createProduct($approvedShop, $category, Product::STATUS_PENDING, 'Pending wooden plate');
 
         Order::create([
             'order_code' => 'HM-TEST-001',
@@ -154,7 +154,7 @@ class AdminManagementTest extends TestCase
                     && $stats['orders'] === 2
                     && $stats['revenue'] === 530000;
             })
-            ->assertSee('530.000 đ')
+            ->assertSee('530.000 VND')
             ->assertSee('HM-TEST-001')
             ->assertSee('HM-TEST-002');
     }
@@ -182,16 +182,16 @@ class AdminManagementTest extends TestCase
 
         $this->assertSame(User::STATUS_BLOCKED, $buyer->fresh()->status);
 
-        // Đăng xuất admin trước khi thử đăng nhập bằng tài khoản đã khóa
+        // Log the admin out before trying to log in with the locked account
         $this->post(route('logout'));
         $this->assertGuest();
 
-        // Tài khoản bị khóa không thể đăng nhập
+        // A locked account cannot log in
         $this->post('/login', ['email' => 'khoa@test.vn', 'password' => 'password'])
             ->assertSessionHasErrors('email');
         $this->assertGuest();
 
-        // Tài khoản bị khóa nếu đang có phiên đăng nhập cũ sẽ bị đẩy về trang login
+        // A locked account with an existing session is redirected to the login page
         $this->actingAs($buyer->fresh())
             ->post(route('profile.become-seller'))
             ->assertRedirect(route('login'));
@@ -201,7 +201,7 @@ class AdminManagementTest extends TestCase
             ->get(route('seller.dashboard'))
             ->assertRedirect(route('login'));
 
-        // Admin mở khóa lại
+        // Admin unlocks the account again
         $this->actingAs($admin)
             ->patch(route('admin.users.update', $buyer), ['status' => User::STATUS_ACTIVE])
             ->assertRedirect()
@@ -226,9 +226,9 @@ class AdminManagementTest extends TestCase
     {
         $admin = $this->createUser(User::ROLE_ADMIN);
         $applicant = $this->createUser(User::ROLE_BUYER);
-        $shop = $this->createShop($applicant, Shop::STATUS_PENDING, 'Xưởng Mây Tre');
+        $shop = $this->createShop($applicant, Shop::STATUS_PENDING, 'Rattan Bamboo Workshop');
 
-        // Từ chối thiếu lý do -> lỗi validate
+        // Rejecting without a reason -> validation error
         $this->actingAs($admin)
             ->patch(route('admin.shops.status', $shop), [
                 'status' => Shop::STATUS_REJECTED,
@@ -238,20 +238,20 @@ class AdminManagementTest extends TestCase
 
         $this->assertSame(Shop::STATUS_PENDING, $shop->fresh()->status);
 
-        // Từ chối có lý do -> lưu reject_reason
+        // Rejecting with a reason -> reject_reason is saved
         $this->actingAs($admin)
             ->patch(route('admin.shops.status', $shop), [
                 'status' => Shop::STATUS_REJECTED,
-                'reject_reason' => 'Thiếu ảnh minh họa sản phẩm thủ công.',
+                'reject_reason' => 'Missing illustrative photos of the handmade products.',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
         $shop->refresh();
         $this->assertSame(Shop::STATUS_REJECTED, $shop->status);
-        $this->assertSame('Thiếu ảnh minh họa sản phẩm thủ công.', $shop->reject_reason);
+        $this->assertSame('Missing illustrative photos of the handmade products.', $shop->reject_reason);
 
-        // Duyệt cửa hàng -> xóa reject_reason và nâng role buyer -> seller nếu cần
+        // Approving the shop -> clears reject_reason and promotes buyer -> seller if needed
         $this->actingAs($admin)
             ->patch(route('admin.shops.status', $shop), [
                 'status' => Shop::STATUS_APPROVED,
@@ -264,11 +264,11 @@ class AdminManagementTest extends TestCase
         $this->assertNull($shop->reject_reason);
         $this->assertSame(User::ROLE_SELLER, $applicant->fresh()->role);
 
-        // Tạm khóa cửa hàng
+        // Suspend the shop
         $this->actingAs($admin)
             ->patch(route('admin.shops.status', $shop), [
                 'status' => Shop::STATUS_SUSPENDED,
-                'reject_reason' => 'Tạm ngưng để xác minh thông tin.',
+                'reject_reason' => 'Suspended pending information verification.',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
@@ -282,9 +282,9 @@ class AdminManagementTest extends TestCase
         $seller = $this->createUser(User::ROLE_SELLER);
         $shop = $this->createShop($seller, Shop::STATUS_APPROVED);
         $category = $this->createCategory();
-        $product = $this->createProduct($shop, $category, Product::STATUS_PENDING, 'Đèn lồng giấy');
+        $product = $this->createProduct($shop, $category, Product::STATUS_PENDING, 'Paper lantern');
 
-        // Từ chối không nhập lý do -> lỗi
+        // Rejecting without a reason -> error
         $this->actingAs($admin)
             ->patch(route('admin.products.status', $product), [
                 'status' => Product::STATUS_REJECTED,
@@ -294,20 +294,20 @@ class AdminManagementTest extends TestCase
 
         $this->assertSame(Product::STATUS_PENDING, $product->fresh()->status);
 
-        // Từ chối có lý do
+        // Rejecting with a reason
         $this->actingAs($admin)
             ->patch(route('admin.products.status', $product), [
                 'status' => Product::STATUS_REJECTED,
-                'reject_reason' => 'Hình ảnh sản phẩm chưa rõ nét.',
+                'reject_reason' => 'Product images are not sharp enough.',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
         $product->refresh();
         $this->assertSame(Product::STATUS_REJECTED, $product->status);
-        $this->assertSame('Hình ảnh sản phẩm chưa rõ nét.', $product->reject_reason);
+        $this->assertSame('Product images are not sharp enough.', $product->reject_reason);
 
-        // Duyệt sản phẩm
+        // Approve the product
         $this->actingAs($admin)
             ->patch(route('admin.products.status', $product), [
                 'status' => Product::STATUS_ACTIVE,
@@ -319,7 +319,7 @@ class AdminManagementTest extends TestCase
         $this->assertSame(Product::STATUS_ACTIVE, $product->status);
         $this->assertNull($product->reject_reason);
 
-        // Ẩn sản phẩm
+        // Hide the product
         $this->actingAs($admin)
             ->patch(route('admin.products.status', $product), [
                 'status' => Product::STATUS_HIDDEN,
@@ -336,37 +336,37 @@ class AdminManagementTest extends TestCase
         $seller = $this->createUser(User::ROLE_SELLER);
         $shop = $this->createShop($seller, Shop::STATUS_APPROVED);
 
-        // Tạo mới danh mục
+        // Create a new category
         $this->actingAs($admin)
             ->post(route('admin.categories.store'), [
-                'name' => 'Đồ mây tre đan',
+                'name' => 'Woven rattan goods',
                 'slug' => '',
-                'description' => 'Sản phẩm mây tre thủ công',
+                'description' => 'Handmade rattan products',
                 'sort_order' => 5,
                 'is_active' => 1,
             ])
             ->assertRedirect(route('admin.categories.index'))
             ->assertSessionHas('success');
 
-        $category = Category::where('slug', 'do-may-tre-dan')->first();
+        $category = Category::where('slug', 'woven-rattan-goods')->first();
         $this->assertNotNull($category);
 
-        // Không cho phép tạo trùng slug
+        // Duplicate slugs are not allowed
         $this->actingAs($admin)
             ->post(route('admin.categories.store'), [
-                'name' => 'Danh mục khác',
-                'slug' => 'do-may-tre-dan',
+                'name' => 'Another category',
+                'slug' => 'woven-rattan-goods',
                 'sort_order' => 1,
                 'is_active' => 1,
             ])
             ->assertSessionHasErrors('slug');
 
-        // Cập nhật danh mục
+        // Update the category
         $this->actingAs($admin)
             ->put(route('admin.categories.update', $category), [
-                'name' => 'Mây tre mỹ nghệ',
-                'slug' => 'may-tre-my-nghe',
-                'description' => 'Mô tả mới',
+                'name' => 'Rattan fine art',
+                'slug' => 'rattan-fine-art',
+                'description' => 'New description',
                 'sort_order' => 2,
                 'is_active' => 1,
             ])
@@ -374,11 +374,11 @@ class AdminManagementTest extends TestCase
             ->assertSessionHas('success');
 
         $category->refresh();
-        $this->assertSame('Mây tre mỹ nghệ', $category->name);
-        $this->assertSame('may-tre-my-nghe', $category->slug);
+        $this->assertSame('Rattan fine art', $category->name);
+        $this->assertSame('rattan-fine-art', $category->slug);
 
-        // Gắn sản phẩm vào danh mục -> chặn xóa
-        $this->createProduct($shop, $category, Product::STATUS_ACTIVE, 'Giỏ mây');
+        // Attach a product to the category -> deletion is blocked
+        $this->createProduct($shop, $category, Product::STATUS_ACTIVE, 'Rattan basket');
 
         $this->actingAs($admin)
             ->delete(route('admin.categories.destroy', $category))
@@ -387,8 +387,8 @@ class AdminManagementTest extends TestCase
 
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
 
-        // Danh mục trống -> xóa thành công
-        $emptyCategory = $this->createCategory('Danh mục trống');
+        // Empty category -> deleted successfully
+        $emptyCategory = $this->createCategory('Empty category');
 
         $this->actingAs($admin)
             ->delete(route('admin.categories.destroy', $emptyCategory))
@@ -435,18 +435,18 @@ class AdminManagementTest extends TestCase
 
         $goodReview = Review::create([
             'product_id' => $product->id, 'user_id' => $buyer1->id, 'order_item_id' => $item1->id,
-            'rating' => 5, 'comment' => 'Sản phẩm rất đẹp và tinh xảo.',
+            'rating' => 5, 'comment' => 'Beautiful and finely crafted product.',
         ]);
         $badReview = Review::create([
             'product_id' => $product->id, 'user_id' => $buyer2->id, 'order_item_id' => $item2->id,
-            'rating' => 1, 'comment' => 'Spam quảng cáo vi phạm quy định.',
+            'rating' => 1, 'comment' => 'Spam advertising that violates the rules.',
         ]);
         $badReview->refreshProductRating();
 
         $this->assertEquals(3.00, $product->fresh()->avg_rating);
         $this->assertSame(2, $product->fresh()->review_count);
 
-        // Admin ẩn đánh giá vi phạm
+        // Admin hides the violating review
         $this->actingAs($admin)
             ->patch(route('admin.reviews.status', $badReview), ['status' => Review::STATUS_HIDDEN])
             ->assertRedirect()
@@ -456,7 +456,7 @@ class AdminManagementTest extends TestCase
         $this->assertEquals(5.00, $product->fresh()->avg_rating);
         $this->assertSame(1, $product->fresh()->review_count);
 
-        // Admin hiển thị lại đánh giá
+        // Admin makes the review visible again
         $this->actingAs($admin)
             ->patch(route('admin.reviews.status', $badReview), ['status' => Review::STATUS_VISIBLE])
             ->assertRedirect()
@@ -466,11 +466,11 @@ class AdminManagementTest extends TestCase
         $this->assertEquals(3.00, $product->fresh()->avg_rating);
         $this->assertSame(2, $product->fresh()->review_count);
 
-        // Lọc đánh giá theo sao & trạng thái ở trang Admin
+        // Filter reviews by rating & status on the Admin page
         $this->actingAs($admin)
             ->get(route('admin.reviews.index', ['rating' => 5, 'status' => Review::STATUS_VISIBLE]))
             ->assertOk()
-            ->assertSee('Sản phẩm rất đẹp và tinh xảo.')
-            ->assertDontSee('Spam quảng cáo vi phạm quy định.');
+            ->assertSee('Beautiful and finely crafted product.')
+            ->assertDontSee('Spam advertising that violates the rules.');
     }
 }

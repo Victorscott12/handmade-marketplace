@@ -1,9 +1,9 @@
 <?php
 
 /**
- * TV5 (Admin) làm việc trong file này.
- * Đã được web.php bọc sẵn: prefix '/admin', tên route 'admin.', middleware auth + role:admin.
- * Controller đặt trong app/Http/Controllers/Admin/
+ * TV5 (Admin) works in this file.
+ * Already wrapped by web.php: prefix '/admin', route name prefix 'admin.', middleware auth + role:admin.
+ * Controllers live in app/Http/Controllers/Admin/
  */
 
 use App\Http\Controllers\Admin\CategoryController;

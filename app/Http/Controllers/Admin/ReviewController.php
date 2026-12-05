@@ -62,8 +62,8 @@ class ReviewController extends Controller
         });
 
         $message = $newStatus === Review::STATUS_HIDDEN
-            ? 'Đã ẩn đánh giá vi phạm và cập nhật lại điểm đánh giá sản phẩm.'
-            : 'Đã hiển thị lại đánh giá và cập nhật lại điểm đánh giá sản phẩm.';
+            ? 'Violating review hidden and product rating recalculated.'
+            : 'Review restored and product rating recalculated.';
 
         return back()->with('success', $message);
     }

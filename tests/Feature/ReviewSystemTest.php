@@ -29,22 +29,22 @@ class ReviewSystemTest extends TestCase
     {
         $shop = new Shop([
             'user_id' => $seller->id,
-            'name' => 'Xưởng Gốm '.Str::random(4),
-            'slug' => 'xuong-gom-'.Str::random(6),
+            'name' => 'Pottery Workshop '.Str::random(4),
+            'slug' => 'pottery-workshop-'.Str::random(6),
         ]);
         $shop->forceFill(['status' => $shopStatus])->save();
 
         $category = Category::create([
-            'name' => 'Gốm sứ '.Str::random(4),
-            'slug' => 'gom-su-'.Str::random(6),
+            'name' => 'Ceramics '.Str::random(4),
+            'slug' => 'ceramics-'.Str::random(6),
         ]);
 
         $product = new Product([
             'shop_id' => $shop->id,
             'category_id' => $category->id,
-            'name' => 'Ấm trà đất nung',
-            'slug' => 'am-tra-dat-nung-'.Str::random(5),
-            'description' => 'Nặn tay hoàn toàn',
+            'name' => 'Terracotta teapot',
+            'slug' => 'terracotta-teapot-'.Str::random(5),
+            'description' => 'Fully hand-shaped',
             'price' => 350000,
             'stock' => 15,
         ]);
@@ -104,7 +104,7 @@ class ReviewSystemTest extends TestCase
 
         $this->post(route('shop.reviews.store', $product), [
             'rating' => 5,
-            'comment' => 'Sản phẩm rất chất lượng!',
+            'comment' => 'Great quality product!',
         ])->assertRedirect(route('login'));
 
         $this->assertDatabaseCount('reviews', 0);
@@ -116,22 +116,22 @@ class ReviewSystemTest extends TestCase
         $product = $this->createPublicProduct($seller);
         $buyer = $this->createUser(User::ROLE_BUYER);
 
-        // Chưa từng mua hàng
+        // Has never purchased the product
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 5,
-                'comment' => 'Chưa mua nhưng muốn đánh giá thử.',
+                'comment' => 'Have not bought it but want to try reviewing.',
             ])
             ->assertForbidden();
 
-        // Đơn đang ở các trạng thái chưa hoàn thành
+        // Orders in non-completed statuses
         foreach ([Order::STATUS_PENDING, Order::STATUS_CONFIRMED, Order::STATUS_SHIPPING, Order::STATUS_CANCELLED] as $status) {
             $orderItem = $this->createOrderWithItem($buyer, $product, $status);
 
             $this->actingAs($buyer)
                 ->post(route('shop.reviews.store', $product), [
                     'rating' => 4,
-                    'comment' => 'Đơn chưa hoàn thành không được đánh giá.',
+                    'comment' => 'Incomplete orders cannot be reviewed.',
                     'order_item_id' => $orderItem->id,
                 ])
                 ->assertForbidden();
@@ -150,7 +150,7 @@ class ReviewSystemTest extends TestCase
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 5,
-                'comment' => 'Men gốm rất đẹp, đóng gói chống sốc cẩn thận.',
+                'comment' => 'Beautiful glaze, carefully packed against shocks.',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
@@ -175,43 +175,43 @@ class ReviewSystemTest extends TestCase
         $buyer = $this->createUser(User::ROLE_BUYER);
         $orderItem1 = $this->createOrderWithItem($buyer, $product, Order::STATUS_COMPLETED);
 
-        // Lần 1 thành công
+        // First attempt succeeds
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 5,
-                'comment' => 'Lần mua đầu tiên rất hài lòng!',
+                'comment' => 'Very happy with my first purchase!',
                 'order_item_id' => $orderItem1->id,
             ])
             ->assertSessionHas('success');
 
-        // Gửi lại cho cùng order_item -> bị chặn
+        // Resubmitting for the same order_item -> blocked
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 1,
-                'comment' => 'Spam đánh giá trùng đơn cũ.',
+                'comment' => 'Spam duplicate review for the old order.',
                 'order_item_id' => $orderItem1->id,
             ])
             ->assertSessionHas('error');
 
         $this->assertDatabaseCount('reviews', 1);
 
-        // Gửi mà không chỉ định order_item_id khi đã review hết đơn -> bị chặn
+        // Submitting without order_item_id after every order is reviewed -> blocked
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 2,
-                'comment' => 'Không còn đơn nào chưa đánh giá.',
+                'comment' => 'No unreviewed orders left.',
             ])
             ->assertSessionHas('error');
 
         $this->assertDatabaseCount('reviews', 1);
 
-        // Buyer mua thêm một đơn hoàn thành nữa -> được đánh giá lần mua mới
+        // Buyer completes another order -> may review the new purchase
         $orderItem2 = $this->createOrderWithItem($buyer, $product, Order::STATUS_COMPLETED);
 
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 3,
-                'comment' => 'Lần mua thứ hai tạm ổn.',
+                'comment' => 'Second purchase was okay.',
                 'order_item_id' => $orderItem2->id,
             ])
             ->assertSessionHas('success');
@@ -229,26 +229,26 @@ class ReviewSystemTest extends TestCase
         $buyer = $this->createUser(User::ROLE_BUYER);
         $this->createOrderWithItem($buyer, $product, Order::STATUS_COMPLETED);
 
-        // Chủ shop không được tự đánh giá
+        // Shop owner cannot review their own product
         $this->actingAs($seller)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 5,
-                'comment' => 'Tự khen sản phẩm của mình.',
+                'comment' => 'Praising my own product.',
             ])
             ->assertForbidden();
 
-        // Rating vượt giới hạn & comment quá ngắn
+        // Rating out of range & comment too short
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 6,
-                'comment' => 'Ngắn',
+                'comment' => 'Meh',
             ])
             ->assertSessionHasErrors(['rating', 'comment']);
 
         $this->actingAs($buyer)
             ->post(route('shop.reviews.store', $product), [
                 'rating' => 0,
-                'comment' => 'Đánh giá không hợp lệ với 0 sao.',
+                'comment' => 'Invalid review with 0 stars.',
             ])
             ->assertSessionHasErrors('rating');
     }
@@ -268,46 +268,46 @@ class ReviewSystemTest extends TestCase
             'user_id' => $buyer->id,
             'order_item_id' => $orderItem->id,
             'rating' => 5,
-            'comment' => 'Đóng gói chắc chắn, giao nhanh.',
+            'comment' => 'Sturdy packaging, fast delivery.',
         ]);
 
-        // Buyer không được trả lời
+        // Buyer cannot reply
         $this->actingAs($buyer)
-            ->patch(route('seller.reviews.reply', $review), ['seller_reply' => 'Giả danh shop'])
+            ->patch(route('seller.reviews.reply', $review), ['seller_reply' => 'Impersonating the shop'])
             ->assertForbidden();
 
-        // Seller shop khác không được trả lời
+        // Seller of another shop cannot reply
         $this->actingAs($otherSeller)
-            ->patch(route('seller.reviews.reply', $review), ['seller_reply' => 'Shop khác trả lời hộ'])
+            ->patch(route('seller.reviews.reply', $review), ['seller_reply' => 'Another shop replying on its behalf'])
             ->assertForbidden();
 
-        // Chủ shop xem danh sách & trả lời
+        // Shop owner views the list & replies
         $this->actingAs($seller)
             ->get(route('seller.reviews.index'))
             ->assertOk()
-            ->assertSee('Đóng gói chắc chắn, giao nhanh.');
+            ->assertSee('Sturdy packaging, fast delivery.');
 
         $this->actingAs($seller)
             ->patch(route('seller.reviews.reply', $review), [
-                'seller_reply' => 'Cảm ơn bạn đã ủng hộ xưởng gốm!',
+                'seller_reply' => 'Thank you for supporting our pottery workshop!',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
         $review->refresh();
-        $this->assertSame('Cảm ơn bạn đã ủng hộ xưởng gốm!', $review->seller_reply);
+        $this->assertSame('Thank you for supporting our pottery workshop!', $review->seller_reply);
         $this->assertNotNull($review->replied_at);
 
-        // Hiển thị phản hồi trên trang đánh giá công khai
+        // The reply is shown on the public reviews page
         $this->get(route('products.reviews', $product))
             ->assertOk()
-            ->assertSee('Cảm ơn bạn đã ủng hộ xưởng gốm!');
+            ->assertSee('Thank you for supporting our pottery workshop!');
 
-        // Nếu admin ẩn review -> seller không được phép trả lời
+        // If the admin hides the review -> the seller may not reply
         $review->forceFill(['status' => Review::STATUS_HIDDEN])->save();
         $this->actingAs($seller)
             ->patch(route('seller.reviews.reply', $review), [
-                'seller_reply' => 'Cố trả lời review đã ẩn',
+                'seller_reply' => 'Trying to reply to a hidden review',
             ])
             ->assertForbidden();
     }
@@ -324,19 +324,19 @@ class ReviewSystemTest extends TestCase
 
         Review::create([
             'product_id' => $product->id, 'user_id' => $buyer1->id, 'order_item_id' => $item1->id,
-            'rating' => 5, 'comment' => 'Đánh giá hợp lệ cần hiển thị.',
+            'rating' => 5, 'comment' => 'Valid review that should be visible.',
         ]);
 
         $hiddenReview = Review::create([
             'product_id' => $product->id, 'user_id' => $buyer2->id, 'order_item_id' => $item2->id,
-            'rating' => 1, 'comment' => 'Nội dung vi phạm đã bị ẩn.',
+            'rating' => 1, 'comment' => 'Violating content that was hidden.',
         ]);
         $hiddenReview->forceFill(['status' => Review::STATUS_HIDDEN])->save();
         $hiddenReview->refreshProductRating();
 
         $this->get(route('products.reviews', $product))
             ->assertOk()
-            ->assertSee('Đánh giá hợp lệ cần hiển thị.')
-            ->assertDontSee('Nội dung vi phạm đã bị ẩn.');
+            ->assertSee('Valid review that should be visible.')
+            ->assertDontSee('Violating content that was hidden.');
     }
 }

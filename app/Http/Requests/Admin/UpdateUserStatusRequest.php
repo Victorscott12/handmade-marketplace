@@ -23,8 +23,8 @@ class UpdateUserStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.required' => 'Vui lòng chọn trạng thái tài khoản.',
-            'status.in' => 'Trạng thái tài khoản không hợp lệ.',
+            'status.required' => 'Please select an account status.',
+            'status.in' => 'The account status is invalid.',
         ];
     }
 }

@@ -30,9 +30,9 @@ class ReplyReviewRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'seller_reply.required' => 'Vui lòng nhập nội dung phản hồi cho khách hàng.',
-            'seller_reply.min' => 'Phản hồi phải có ít nhất 2 ký tự.',
-            'seller_reply.max' => 'Phản hồi không được vượt quá 2000 ký tự.',
+            'seller_reply.required' => 'Please enter a reply to the customer.',
+            'seller_reply.min' => 'Your reply must be at least 2 characters.',
+            'seller_reply.max' => 'Your reply may not exceed 2000 characters.',
         ];
     }
 }
