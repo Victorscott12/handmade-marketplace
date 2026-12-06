@@ -14,7 +14,7 @@ class Shop extends Model
     public const STATUS_REJECTED  = 'rejected';
     public const STATUS_SUSPENDED = 'suspended';
 
-    // 'status' do Admin đổi, không cho mass-assign.
+    // 'status' is changed by admins and cannot be mass-assigned.
     protected $fillable = [
         'user_id', 'name', 'slug', 'description', 'story',
         'logo', 'banner', 'phone', 'address',

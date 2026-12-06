@@ -40,7 +40,7 @@ class Category extends Model
         return $query->where('is_active', true);
     }
 
-    /** Danh mục gốc, sắp xếp theo sort_order. */
+    /** Root categories, ordered by sort_order. */
     public function scopeRoots(Builder $query): Builder
     {
         return $query->whereNull('parent_id')->orderBy('sort_order');

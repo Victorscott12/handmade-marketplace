@@ -26,20 +26,20 @@ class RegisterController extends Controller
             'email'        => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'phone'        => ['nullable', 'string', 'regex:/^0\d{9,10}$/'],
             'password'     => ['required', 'confirmed', Password::min(8)],
-            // Chỉ cho chọn buyer hoặc seller. Không bao giờ cho tự đăng ký admin.
+            // Only buyer or seller may be chosen. Never allow self-registration as admin.
             'account_type' => ['required', Rule::in([User::ROLE_BUYER, User::ROLE_SELLER])],
         ], [
-            'phone.regex' => 'Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số.',
+            'phone.regex' => 'Phone number must start with 0 and have 10-11 digits.',
         ]);
 
         $user = User::create([
             'name'     => $data['name'],
             'email'    => $data['email'],
             'phone'    => $data['phone'] ?? null,
-            'password' => $data['password'], // tự hash nhờ cast 'hashed' trong Model
+            'password' => $data['password'], // hashed automatically via the 'hashed' cast on the Model
         ]);
 
-        // role không nằm trong $fillable nên gán riêng
+        // role is not in $fillable, so set it separately
         $user->forceFill(['role' => $data['account_type']])->save();
 
         event(new Registered($user));
@@ -48,9 +48,9 @@ class RegisterController extends Controller
 
         if ($user->isSeller()) {
             return redirect()->route('seller.shop.create')
-                ->with('success', 'Đăng ký thành công! Hãy tạo cửa hàng của bạn.');
+                ->with('success', 'Registration successful! Now create your shop.');
         }
 
-        return redirect()->route('home')->with('success', 'Đăng ký thành công! Chào mừng bạn.');
+        return redirect()->route('home')->with('success', 'Registration successful! Welcome aboard.');
     }
 }

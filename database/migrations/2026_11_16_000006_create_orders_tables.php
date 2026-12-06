@@ -5,9 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Đơn hàng: MỖI SHOP một đơn riêng để người bán tự quản lý trạng thái.
- * Một lần checkout có nhiều shop => nhiều orders cùng checkout_code.
- * Thông tin người nhận và tên/giá sản phẩm được lưu SNAPSHOT, không đổi khi sản phẩm sửa sau này.
+ * Orders: ONE order PER SHOP so each seller manages its own status.
+ * One checkout with several shops => several orders sharing the same checkout_code.
+ * Recipient info and product name/price are stored as a SNAPSHOT and don't change if the product is edited later.
  */
 return new class extends Migration
 {
@@ -15,12 +15,12 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->string('order_code')->unique();           // mã đơn hiển thị cho khách
-            $table->string('checkout_code')->index();         // gom các đơn cùng 1 lần thanh toán
-            $table->foreignId('user_id')->constrained()->restrictOnDelete();   // người mua
-            $table->foreignId('shop_id')->constrained()->restrictOnDelete();   // người bán
+            $table->string('order_code')->unique();           // order code shown to customers
+            $table->string('checkout_code')->index();         // groups orders from the same checkout
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();   // buyer
+            $table->foreignId('shop_id')->constrained()->restrictOnDelete();   // seller
 
-            // Snapshot địa chỉ giao hàng
+            // Shipping address snapshot
             $table->string('receiver_name');
             $table->string('receiver_phone', 20);
             $table->string('shipping_address', 500);
@@ -45,7 +45,7 @@ return new class extends Migration
             $table->foreignId('product_id')->nullable()->constrained()->nullOnDelete();
             $table->string('product_name');                   // snapshot
             $table->string('product_image')->nullable();      // snapshot
-            $table->unsignedBigInteger('price');              // snapshot đơn giá lúc mua
+            $table->unsignedBigInteger('price');              // snapshot of unit price at purchase
             $table->unsignedInteger('quantity');
             $table->unsignedBigInteger('subtotal');
             $table->timestamps();
@@ -66,8 +66,8 @@ return new class extends Migration
             $table->string('method', 20);
             $table->unsignedBigInteger('amount');
             $table->enum('status', ['pending', 'success', 'failed'])->default('pending');
-            $table->string('transaction_code')->nullable()->index(); // mã giao dịch VNPay / ngân hàng
-            $table->json('payload')->nullable();                     // dữ liệu callback gốc
+            $table->string('transaction_code')->nullable()->index(); // VNPay / bank transaction code
+            $table->json('payload')->nullable();                     // raw callback data
             $table->timestamp('paid_at')->nullable();
             $table->timestamps();
         });

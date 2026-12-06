@@ -1,34 +1,34 @@
-# ERD – Handmade & Art Products Marketplace
+# ERD: Handmade & Art Products Marketplace
 
-Sơ đồ viết bằng Mermaid. GitHub tự hiển thị được. Muốn xuất ảnh PNG/SVG cho báo cáo: dán nội dung khối `mermaid` vào https://mermaid.live rồi bấm Export.
+The diagram is written in Mermaid and GitHub renders it automatically. To export a PNG/SVG for the report, paste the contents of the `mermaid` block into https://mermaid.live and click Export.
 
 ```mermaid
 erDiagram
-    users ||--o| shops : "sở hữu (seller)"
-    users ||--o{ addresses : "có"
-    users ||--o| carts : "có"
-    users ||--o{ orders : "đặt (buyer)"
-    users ||--o{ reviews : "viết"
-    users ||--o{ wishlists : "yêu thích"
+    users ||--o| shops : "owns (seller)"
+    users ||--o{ addresses : "has"
+    users ||--o| carts : "has"
+    users ||--o{ orders : "places (buyer)"
+    users ||--o{ reviews : "writes"
+    users ||--o{ wishlists : "wishlists"
 
-    shops ||--o{ products : "bán"
-    shops ||--o{ orders : "nhận"
+    shops ||--o{ products : "sells"
+    shops ||--o{ orders : "receives"
 
-    categories ||--o{ categories : "cha - con"
-    categories ||--o{ products : "phân loại"
+    categories ||--o{ categories : "parent - child"
+    categories ||--o{ products : "categorizes"
 
-    products ||--o{ product_images : "có ảnh"
-    products ||--o{ cart_items : "nằm trong"
-    products ||--o{ order_items : "được mua"
-    products ||--o{ reviews : "nhận đánh giá"
-    products ||--o{ wishlists : "được thích"
+    products ||--o{ product_images : "has images"
+    products ||--o{ cart_items : "is in"
+    products ||--o{ order_items : "is bought in"
+    products ||--o{ reviews : "receives reviews"
+    products ||--o{ wishlists : "is wishlisted in"
 
-    carts ||--o{ cart_items : "chứa"
+    carts ||--o{ cart_items : "contains"
 
-    orders ||--|{ order_items : "gồm"
-    orders ||--o{ order_status_histories : "lịch sử"
-    orders ||--o{ payments : "thanh toán"
-    order_items ||--o| reviews : "mở quyền đánh giá"
+    orders ||--|{ order_items : "includes"
+    orders ||--o{ order_status_histories : "history"
+    orders ||--o{ payments : "payments"
+    order_items ||--o| reviews : "unlocks review"
 
     users {
         bigint id PK
@@ -163,36 +163,38 @@ erDiagram
     }
 ```
 
-## Các quyết định thiết kế (để trả lời khi thầy/cô hỏi)
+## Design decisions (for the project defense)
 
-| Quyết định | Lý do |
+| Decision | Reason |
 |---|---|
-| 1 bảng `users` + cột `role` | Đơn giản, đủ cho 3 vai trò. Dữ liệu riêng của người bán nằm ở bảng `shops`. |
-| `orders` tách theo shop, gom bằng `checkout_code` | Giỏ hàng có sản phẩm của nhiều nghệ nhân, mỗi người cần tự xác nhận và giao đơn của mình. |
-| `order_items` lưu snapshot tên, giá | Sau này người bán sửa giá hoặc xóa sản phẩm thì đơn cũ vẫn đúng. |
-| Giá dùng `unsignedBigInteger` (VND) | VND không có phần thập phân, tránh sai số của số thực. |
-| `products` dùng soft delete | Xóa sản phẩm nhưng vẫn giữ được lịch sử đơn hàng và đánh giá. |
-| `reviews` gắn với `order_item_id` | Chỉ người đã mua (đơn completed) mới đánh giá, mỗi lần mua một review (unique user + order_item). |
-| `avg_rating`, `review_count`, `sold_count` trong `products` | Cột tổng hợp để sắp xếp và lọc nhanh, không phải tính lại mỗi lần. Cập nhật khi có review mới hoặc đơn completed. |
-| `payments` tách riêng khỏi `orders` | Lưu log giao dịch và callback VNPay, một đơn có thể thanh toán thử nhiều lần. |
-| `order_status_histories` | Phục vụ trang theo dõi đơn hàng của khách. |
+| One `users` table with a `role` column | Simple and enough for three roles. Seller-specific data lives in the `shops` table. |
+| `orders` split per shop, grouped by `checkout_code` | A cart can contain products from several artisans, and each artisan must confirm and ship their own order. |
+| `order_items` stores a snapshot of name and price | If a seller later changes the price or deletes the product, old orders stay correct. |
+| Prices are `unsignedBigInteger` (VND) | VND has no decimal part; integers avoid floating-point errors. |
+| `products` uses soft deletes | A product can be deleted while its order history and reviews are kept. |
+| `reviews` are tied to `order_item_id` | Only buyers with a completed order can review, one review per purchase (unique user + order_item). |
+| `avg_rating`, `review_count`, `sold_count` on `products` | Aggregate columns for fast sorting and filtering without recalculating every time. Updated when a review is added or hidden, or an order is completed. |
+| `payments` separate from `orders` | Keeps a log of transactions and VNPay callbacks; an order can have several payment attempts. |
+| `order_status_histories` | Powers the customer's order tracking timeline. |
 
-## Quy ước giá trị enum (cả nhóm dùng đúng chuỗi này)
+## Enum values (everyone uses exactly these strings, via the model constants)
 
 - `users.role`: `buyer`, `seller`, `admin`
+- `users.status`: `active`, `blocked`
 - `shops.status`: `pending`, `approved`, `rejected`, `suspended`
-- `products.status`: `pending`, `active`, `hidden`, `rejected` (khách chỉ thấy `active` của shop `approved`)
-- `orders.status`: `pending` → `confirmed` → `shipping` → `completed`, hoặc `cancelled`
+- `products.status`: `pending`, `active`, `hidden`, `rejected` (buyers only see `active` products of `approved` shops)
+- `orders.status`: `pending` → `confirmed` → `shipping` → `completed`, or `cancelled`
 - `orders.payment_method`: `cod`, `bank_transfer`, `vnpay`
 - `orders.payment_status`: `unpaid`, `paid`, `failed`, `refunded`
+- `payments.status`: `pending`, `success`, `failed`
+- `reviews.status`: `visible`, `hidden`
 
-## Cách cài đặt
+## Setup
 
-1. Copy các file trong thư mục `database/migrations/` của gói này vào dự án. **Xóa file migration users mặc định** (`0001_01_01_000000_create_users_table.php` hoặc `2014_10_12_000000_create_users_table.php` tùy phiên bản Laravel), vì file mới đã thay thế nó.
-2. Copy `database/seeders/DatabaseSeeder.php` đè lên file cùng tên.
-3. Tạo database trống trong phpMyAdmin (ví dụ `handmade_market`, collation `utf8mb4_unicode_ci`), chỉnh `.env` cho đúng.
-4. Chạy: `php artisan migrate:fresh --seed`
+1. Create an empty database in phpMyAdmin: `handmade_market`, collation `utf8mb4_unicode_ci`, and check the `DB_*` values in `.env`.
+2. Run `php artisan migrate:fresh --seed` (drops everything, recreates the tables and loads sample data).
+3. Optional: `php artisan db:seed --class=OrderDemoSeeder` for sample orders.
 
-Tài khoản mẫu (mật khẩu đều là `password`): `admin@example.com`, `seller@example.com`, `buyer@example.com`.
+Sample accounts (password `password`): `admin@example.com`, `seller@example.com` (approved shop), `seller2@example.com` (shop pending approval), `buyer@example.com`. See the [README](../README.md) for the full setup.
 
-**Lưu ý:** nếu cả nhóm đã chạy migration cũ rồi thì dùng `migrate:fresh --seed` (xóa sạch rồi tạo lại). Khi cần thêm cột sau này, **tạo migration mới** bằng `php artisan make:migration add_xxx_to_yyy_table`, đừng sửa file cũ sau khi đã push.
+**Note:** to add a column later, **create a new migration** with `php artisan make:migration add_xxx_to_yyy_table --table=yyy`; never edit an old migration after it has been pushed (see [CONVENTIONS.md](CONVENTIONS.md)).

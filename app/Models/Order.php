@@ -25,7 +25,7 @@ class Order extends Model
     public const PAY_FAILED   = 'failed';
     public const PAY_REFUNDED = 'refunded';
 
-    /** Luồng trạng thái hợp lệ: từ trạng thái nào được chuyển sang trạng thái nào. */
+    /** Valid status transitions: which status can move to which. */
     public const TRANSITIONS = [
         self::STATUS_PENDING   => [self::STATUS_CONFIRMED, self::STATUS_CANCELLED],
         self::STATUS_CONFIRMED => [self::STATUS_SHIPPING, self::STATUS_CANCELLED],
@@ -35,11 +35,11 @@ class Order extends Model
     ];
 
     public const STATUS_LABELS = [
-        self::STATUS_PENDING   => 'Chờ xác nhận',
-        self::STATUS_CONFIRMED => 'Đã xác nhận',
-        self::STATUS_SHIPPING  => 'Đang giao',
-        self::STATUS_COMPLETED => 'Hoàn thành',
-        self::STATUS_CANCELLED => 'Đã hủy',
+        self::STATUS_PENDING   => 'Pending',
+        self::STATUS_CONFIRMED => 'Confirmed',
+        self::STATUS_SHIPPING  => 'Shipping',
+        self::STATUS_COMPLETED => 'Completed',
+        self::STATUS_CANCELLED => 'Cancelled',
     ];
 
     protected $fillable = [
@@ -49,7 +49,7 @@ class Order extends Model
         'payment_method', 'payment_status', 'status', 'note', 'cancel_reason',
     ];
 
-    // ---------- Quan hệ ----------
+    // ---------- Relationships ----------
     public function buyer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -87,7 +87,7 @@ class Order extends Model
         return in_array($newStatus, self::TRANSITIONS[$this->status] ?? [], true);
     }
 
-    /** Người mua chỉ được hủy khi đơn chưa được người bán xác nhận. */
+    /** A buyer may cancel only while the seller has not yet confirmed the order. */
     public function canBeCancelledByBuyer(): bool
     {
         return $this->status === self::STATUS_PENDING;
@@ -100,10 +100,10 @@ class Order extends Model
 
     public function getTotalFormattedAttribute(): string
     {
-        return number_format($this->total, 0, ',', '.') . ' đ';
+        return number_format($this->total, 0, ',', '.') . ' VND';
     }
 
-    /** Mã đơn dạng HM-20261116-AB12CD */
+    /** Order code in the form HM-20261116-AB12CD */
     public static function generateOrderCode(): string
     {
         do {
@@ -113,7 +113,7 @@ class Order extends Model
         return $code;
     }
 
-    /** Mã gom các đơn của cùng 1 lần thanh toán. */
+    /** Code grouping the orders created in a single checkout. */
     public static function generateCheckoutCode(): string
     {
         return 'CO-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(4));

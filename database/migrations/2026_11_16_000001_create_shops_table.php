@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Cửa hàng / hồ sơ nghệ nhân. Mỗi user (role seller) có đúng 1 shop. */
+/** Shop / artisan profile. Each user (role seller) has exactly 1 shop. */
 return new class extends Migration
 {
     public function up(): void
@@ -15,13 +15,13 @@ return new class extends Migration
             $table->string('name');
             $table->string('slug')->unique();
             $table->text('description')->nullable();
-            $table->text('story')->nullable();            // câu chuyện nghệ nhân
+            $table->text('story')->nullable();            // artisan's story
             $table->string('logo')->nullable();
             $table->string('banner')->nullable();
             $table->string('phone', 20)->nullable();
             $table->string('address')->nullable();
             $table->enum('status', ['pending', 'approved', 'rejected', 'suspended'])
-                  ->default('pending')->index();          // Admin duyệt
+                  ->default('pending')->index();          // approved by admin
             $table->string('reject_reason')->nullable();
             $table->timestamps();
         });

@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Người bán phải có shop đã được Admin duyệt mới vào được khu vực quản lý bán hàng. */
+/** A seller must have a shop approved by an admin before accessing the seller management area. */
 class EnsureShopApproved
 {
     public function handle(Request $request, Closure $next): Response
@@ -15,12 +15,12 @@ class EnsureShopApproved
 
         if (! $shop) {
             return redirect()->route('seller.shop.create')
-                ->with('warning', 'Bạn cần tạo cửa hàng trước.');
+                ->with('warning', 'You need to create a shop first.');
         }
 
         if (! $shop->isApproved()) {
             return redirect()->route('seller.shop.pending')
-                ->with('warning', 'Cửa hàng của bạn đang chờ Admin duyệt.');
+                ->with('warning', 'Your shop is waiting for admin approval.');
         }
 
         return $next($request);

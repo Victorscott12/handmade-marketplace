@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Danh mục sản phẩm, hỗ trợ danh mục cha - con qua parent_id. */
+/** Product categories, supporting parent/child categories via parent_id. */
 return new class extends Migration
 {
     public function up(): void

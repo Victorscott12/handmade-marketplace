@@ -8,15 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Đánh giá: gắn với order_item để chỉ người đã mua (đơn completed) mới được đánh giá, mỗi lần mua 1 review.
+        // Reviews: tied to order_item so only buyers (completed orders) can review, one review per purchase.
         Schema::create('reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('order_item_id')->nullable()->constrained()->nullOnDelete();
-            $table->unsignedTinyInteger('rating');            // 1..5, validate ở Request
+            $table->unsignedTinyInteger('rating');            // 1..5, validated in the Request
             $table->text('comment')->nullable();
-            $table->enum('status', ['visible', 'hidden'])->default('visible'); // Admin ẩn review vi phạm
+            $table->enum('status', ['visible', 'hidden'])->default('visible'); // admin hides reviews that violate the rules
             $table->text('seller_reply')->nullable();
             $table->timestamp('replied_at')->nullable();
             $table->timestamps();

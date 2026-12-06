@@ -11,7 +11,7 @@ class Review extends Model
     public const STATUS_VISIBLE = 'visible';
     public const STATUS_HIDDEN  = 'hidden';
 
-    // status do Admin đổi; seller_reply/replied_at do người bán, nên không mass-assign.
+    // status is changed by admins; seller_reply/replied_at by the seller, so they are not mass-assigned.
     protected $fillable = ['product_id', 'user_id', 'order_item_id', 'rating', 'comment'];
 
     protected $casts = [
@@ -40,8 +40,8 @@ class Review extends Model
     }
 
     /**
-     * Tính lại avg_rating và review_count của sản phẩm.
-     * Gọi sau khi tạo, xóa hoặc ẩn review: $review->refreshProductRating();
+     * Recalculate the product's avg_rating and review_count.
+     * Call after creating, deleting or hiding a review: $review->refreshProductRating();
      */
     public function refreshProductRating(): void
     {

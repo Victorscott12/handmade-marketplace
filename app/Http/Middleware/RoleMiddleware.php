@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Chặn truy cập theo vai trò và tài khoản bị khóa.
- * Dùng: ->middleware('role:admin')  hoặc  ->middleware('role:seller,admin')
+ * Restrict access by role and block suspended accounts.
+ * Usage: ->middleware('role:admin')  or  ->middleware('role:seller,admin')
  */
 class RoleMiddleware
 {
@@ -25,10 +25,10 @@ class RoleMiddleware
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Tài khoản của bạn đã bị khóa.']);
+            return redirect()->route('login')->withErrors(['email' => 'Your account has been blocked.']);
         }
 
-        abort_unless(in_array($user->role, $roles, true), 403, 'Bạn không có quyền truy cập trang này.');
+        abort_unless(in_array($user->role, $roles, true), 403, 'You do not have permission to access this page.');
 
         return $next($request);
     }
