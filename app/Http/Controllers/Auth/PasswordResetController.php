@@ -13,19 +13,19 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 /**
- * Quên mật khẩu.
- * Khi MAIL_MAILER=log (mặc định), email chứa link đặt lại mật khẩu được ghi vào
- * storage/logs/laravel.log thay vì gửi thật. Muốn gửi thật thì cấu hình Gmail SMTP trong .env.
+ * Forgot password.
+ * When MAIL_MAILER=log (the default), the email containing the reset link is written to
+ * storage/logs/laravel.log instead of being sent. To send real email, configure Gmail SMTP in .env.
  */
 class PasswordResetController extends Controller
 {
-    /** Form nhập email */
+    /** Email entry form */
     public function create(): View
     {
         return view('auth.forgot-password');
     }
 
-    /** Gửi link đặt lại mật khẩu */
+    /** Send the password reset link */
     public function store(Request $request): RedirectResponse
     {
         $request->validate(['email' => ['required', 'email']]);
@@ -37,7 +37,7 @@ class PasswordResetController extends Controller
             : back()->withInput($request->only('email'))->withErrors(['email' => __($status)]);
     }
 
-    /** Form đặt mật khẩu mới (mở từ link trong email) */
+    /** New password form (opened from the link in the email) */
     public function edit(Request $request, string $token): View
     {
         return view('auth.reset-password', [
@@ -46,7 +46,7 @@ class PasswordResetController extends Controller
         ]);
     }
 
-    /** Lưu mật khẩu mới */
+    /** Save the new password */
     public function update(Request $request): RedirectResponse
     {
         $request->validate([

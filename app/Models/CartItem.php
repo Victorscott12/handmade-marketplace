@@ -16,7 +16,7 @@ class CartItem extends Model
 
     public function product(): BelongsTo
     {
-        // withTrashed: giỏ vẫn hiển thị được nếu sản phẩm vừa bị xóa mềm (để báo "sản phẩm không còn bán").
+        // withTrashed: the cart can still display a product that was just soft-deleted (to show "no longer available").
         return $this->belongsTo(Product::class)->withTrashed();
     }
 

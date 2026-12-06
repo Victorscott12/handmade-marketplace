@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * THAY THẾ file migration users mặc định của Laravel.
- * Thêm: phone, avatar, role (buyer/seller/admin), status (active/blocked).
+ * REPLACES Laravel's default users migration.
+ * Adds: phone, avatar, role (buyer/seller/admin), status (active/blocked).
  */
 return new class extends Migration
 {

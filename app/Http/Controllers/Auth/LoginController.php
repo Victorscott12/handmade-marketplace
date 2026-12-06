@@ -31,19 +31,19 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
-        // Tài khoản bị Admin khóa thì không cho đăng nhập
+        // Accounts blocked by an admin cannot sign in
         if ($user->isBlocked()) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'email' => 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
+                'email' => 'Your account has been blocked. Please contact an administrator.',
             ]);
         }
 
-        // Chống tấn công session fixation
+        // Prevent session fixation attacks
         $request->session()->regenerate();
 
         return redirect()->intended(route($user->homeRoute()))
-            ->with('success', 'Xin chào ' . $user->name . '!');
+            ->with('success', 'Welcome, ' . $user->name . '!');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -53,6 +53,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('success', 'Bạn đã đăng xuất.');
+        return redirect()->route('home')->with('success', 'You have been signed out.');
     }
 }

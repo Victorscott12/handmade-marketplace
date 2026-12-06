@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Đặt lại mật khẩu')
+@section('title', 'Reset password')
 
 @section('content')
 <div class="card shadow-sm auth-card">
     <div class="card-body p-4 p-md-5">
-        <h1 class="h4 fw-bold mb-4">Đặt lại mật khẩu</h1>
+        <h1 class="h4 fw-bold mb-4">Reset password</h1>
 
         <form method="POST" action="{{ route('password.store') }}" novalidate>
             @csrf
@@ -19,19 +19,19 @@
             </div>
 
             <div class="mb-3">
-                <label for="password" class="form-label">Mật khẩu mới</label>
+                <label for="password" class="form-label">New password</label>
                 <input id="password" type="password" name="password" required autofocus autocomplete="new-password"
                        class="form-control @error('password') is-invalid @enderror">
                 @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
 
             <div class="mb-4">
-                <label for="password_confirmation" class="form-label">Nhập lại mật khẩu mới</label>
+                <label for="password_confirmation" class="form-label">Confirm new password</label>
                 <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
                        class="form-control">
             </div>
 
-            <button type="submit" class="btn btn-brand w-100 py-2">Lưu mật khẩu mới</button>
+            <button type="submit" class="btn btn-brand w-100 py-2">Save new password</button>
         </form>
     </div>
 </div>

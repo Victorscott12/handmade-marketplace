@@ -111,7 +111,7 @@ class CheckoutTest extends TestCase
         [$buyer] = $this->buyerWithTwoShopCart();
         $other = $this->makeUser();
         $foreign = $other->addresses()->create([
-            'receiver_name' => 'Người lạ', 'receiver_phone' => '0900000000', 'province' => 'Hà Nội',
+            'receiver_name' => 'Stranger', 'receiver_phone' => '0900000000', 'province' => 'Hà Nội',
             'district' => '', 'ward' => 'X', 'address_line' => 'Y', 'is_default' => true,
         ]);
 
@@ -125,13 +125,13 @@ class CheckoutTest extends TestCase
     {
         [$buyer] = $this->buyerWithTwoShopCart();
         $saved = $buyer->addresses()->create([
-            'receiver_name' => 'Mẹ', 'receiver_phone' => '0988888888', 'province' => 'Đà Nẵng',
+            'receiver_name' => 'Mom', 'receiver_phone' => '0988888888', 'province' => 'Đà Nẵng',
             'district' => '', 'ward' => 'Hải Châu', 'address_line' => '10 Bạch Đằng', 'is_default' => true,
         ]);
 
         $this->actingAs($buyer)->post(route('shop.checkout.place'), ['address_id' => $saved->id, 'payment_method' => 'bank_transfer']);
 
-        $this->assertDatabaseHas('orders', ['user_id' => $buyer->id, 'receiver_name' => 'Mẹ', 'payment_method' => 'bank_transfer']);
+        $this->assertDatabaseHas('orders', ['user_id' => $buyer->id, 'receiver_name' => 'Mom', 'payment_method' => 'bank_transfer']);
         $this->assertStringContainsString('10 Bạch Đằng, Hải Châu, Đà Nẵng', Order::first()->shipping_address);
 
         // order again with a new address + save it to the address book

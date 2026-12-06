@@ -12,13 +12,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Middleware phân quyền của nhóm (xem docs/CONVENTIONS.md)
+        // Team authorization middleware (see docs/CONVENTIONS.md)
         $middleware->alias([
             'role'          => \App\Http\Middleware\RoleMiddleware::class,
             'shop.approved' => \App\Http\Middleware\EnsureShopApproved::class,
         ]);
 
-        // Người đã đăng nhập mà vào trang login/register thì đưa về trang chính theo vai trò
+        // Signed-in users visiting login/register are redirected to their role's home page
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->homeRoute()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

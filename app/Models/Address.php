@@ -19,7 +19,7 @@ class Address extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Chuỗi địa chỉ đầy đủ, dùng để lưu snapshot vào orders.shipping_address. */
+    /** Full address string, used to store a snapshot in orders.shipping_address. */
     public function getFullAddressAttribute(): string
     {
         return implode(', ', [$this->address_line, $this->ward, $this->district, $this->province]);

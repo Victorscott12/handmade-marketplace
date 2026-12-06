@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OrderItem extends Model
 {
-    // Dữ liệu snapshot: ghi một lần lúc checkout, không sửa lại sau đó.
+    // Snapshot data: written once at checkout and never modified afterwards.
     protected $fillable = [
         'order_id', 'product_id', 'product_name', 'product_image',
         'price', 'quantity', 'subtotal',

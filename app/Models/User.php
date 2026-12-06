@@ -20,7 +20,7 @@ class User extends Authenticatable
     public const STATUS_ACTIVE  = 'active';
     public const STATUS_BLOCKED = 'blocked';
 
-    // KHÔNG đưa 'role' và 'status' vào fillable để tránh người dùng tự nâng quyền qua form.
+    // Do NOT put 'role' and 'status' in fillable, so users can't escalate privileges via forms.
     protected $fillable = ['name', 'email', 'password', 'phone', 'avatar'];
 
     protected $hidden = ['password', 'remember_token'];
@@ -33,7 +33,7 @@ class User extends Authenticatable
         ];
     }
 
-    // ---------- Quan hệ ----------
+    // ---------- Relationships ----------
     public function shop(): HasOne
     {
         return $this->hasOne(Shop::class);
@@ -49,7 +49,7 @@ class User extends Authenticatable
         return $this->hasOne(Cart::class);
     }
 
-    /** Đơn hàng với tư cách NGƯỜI MUA */
+    /** Orders placed as a BUYER */
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
@@ -86,7 +86,7 @@ class User extends Authenticatable
         return $this->status === self::STATUS_BLOCKED;
     }
 
-    /** Tên route của trang chính sau khi đăng nhập, theo vai trò. */
+    /** Route name of the home page after sign-in, based on role. */
     public function homeRoute(): string
     {
         return match ($this->role) {
@@ -102,7 +102,7 @@ class User extends Authenticatable
             return \Illuminate\Support\Facades\Storage::url($this->avatar);
         }
 
-        // Chưa có ảnh: tạo ảnh tròn chứa chữ cái đầu của tên (không cần mạng)
+        // No avatar yet: generate a round image with the name's initial (no network needed)
         $initial = e(mb_strtoupper(mb_substr(trim($this->name) ?: '?', 0, 1)));
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
              . '<circle cx="32" cy="32" r="32" fill="#b5651d"/>'
@@ -112,7 +112,7 @@ class User extends Authenticatable
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 
-    /** Lấy giỏ hàng, tự tạo nếu chưa có. */
+    /** Get the cart, creating one if it doesn't exist. */
     public function getOrCreateCart(): Cart
     {
         return $this->cart ?? $this->cart()->create();

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Giỏ hàng: mỗi user 1 giỏ, nhiều dòng. Khi checkout sẽ tách theo shop_id của sản phẩm. */
+/** Cart: one cart per user, many lines. At checkout it is split by the products' shop_id. */
 return new class extends Migration
 {
     public function up(): void

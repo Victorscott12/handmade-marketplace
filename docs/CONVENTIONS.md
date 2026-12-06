@@ -1,120 +1,134 @@
-# Quy ước code và quy trình làm việc nhóm
+# Coding conventions and team workflow
 
-Mục tiêu: 5 người code song song mà **ít đụng file của nhau nhất**. Cả nhóm đọc hết file này trước khi bắt đầu.
+Goal: five people code in parallel while **touching each other's files as little as possible**. Everyone reads this file before writing code.
 
-## 1. Phân vùng thư mục (mỗi người một vùng riêng)
+## 1. Folder ownership (each member has their own area)
 
-| TV | Vai trò | Controller | View (Blade) | Route |
+| Member | Area | Controllers | Views (Blade) | Routes |
 |---|---|---|---|---|
-| TV1 | Trưởng nhóm, Auth | `Auth/` (Breeze), `ProfileController` | `resources/views/auth/`, `layouts/`, `profile/` | `web.php`, `auth.php` |
-| TV2 | Người bán | `Controllers/Seller/` | `views/seller/` | `routes/seller.php` |
-| TV3 | Catalog, Wishlist | `Controllers/Catalog/`, `Buyer/WishlistController` | `views/catalog/`, `views/home.blade.php` | `routes/public.php` |
-| TV4 | Giỏ hàng, Thanh toán, Đơn hàng | `Controllers/Buyer/` (Cart, Checkout, MyOrder) | `views/buyer/` | `routes/shop.php` (mục TV4) |
-| TV5 | Admin, Đánh giá | `Controllers/Admin/`, `Buyer/ReviewController` | `views/admin/`, `views/reviews/` | `routes/admin.php` |
+| TV1 Minh Vũ (lead) | Database, auth, layout, integration | `Auth/`, `ProfileController` | `auth/`, `layouts/`, `profile/`, `errors/` | `web.php`, `auth.php` |
+| TV2 Linh | Seller module | `Controllers/Seller/` (except `ReviewController`) | `views/seller/` | `routes/seller.php` |
+| TV3 Lưu | Home, catalog, wishlist | `Controllers/Catalog/` | `views/catalog/`, home page | `routes/public.php`, TV3 section of `routes/shop.php` |
+| TV4 Quỳnh | Cart, checkout, payments, orders, emails | `Controllers/Buyer/` (Cart, Checkout, Payment, MyOrder, Address) | `views/buyer/`, `views/emails/` | TV4 section of `routes/shop.php` |
+| TV5 Kiệt | Admin, reviews, testing | `Controllers/Admin/`, `Buyer/ReviewController`, `Seller/ReviewController` | `views/admin/`, `views/reviews/` | `routes/admin.php`, TV5 sections of `public.php`, `shop.php`, `seller.php` |
 
-**Quy tắc vàng:**
-- Chỉ sửa file trong vùng của mình. Muốn sửa file của người khác (Model, layout, migration) thì **nhắn người đó hoặc TV1**, đừng tự sửa rồi push.
-- **Model và migration do TV1 giữ.** Cần thêm cột hoặc bảng thì báo TV1, hoặc tự tạo migration mới (xem mục 5) rồi báo cả nhóm.
-- Không ai sửa `routes/web.php`, `layouts/app.blade.php` ngoài TV1.
+**Golden rules:**
+- Only edit files in your own area. To change someone else's file (models, layout, migrations), **message that person or TV1** first; do not edit and push on your own.
+- **Models and migrations belong to TV1.** If you need a new column or table, tell TV1, or create a new migration yourself (see section 6) and tell the team.
+- Nobody except TV1 edits `routes/web.php` or `layouts/app.blade.php`.
+- In shared route files (`shop.php`, `public.php`, `seller.php`), keep your routes under the comment with your member code (`// ===== TV4: ... =====`) to avoid merge conflicts.
 
-## 2. Đặt tên
+## 2. Shared code to reuse (do not reimplement)
 
-| Thứ | Quy ước | Ví dụ |
+| What | Use it for |
+|---|---|
+| `App\Services\OrderService::transition($order, $status, $user, $note, $cancelReason)` | **Every** order status change (seller, buyer, admin). It validates the transition, writes `order_status_histories`, restocks on cancel, updates `sold_count` and marks COD orders as paid on completion. Catch `App\Exceptions\CheckoutException` and show its message. |
+| `App\Support\OrderLabels` | Order/payment status labels, badge colours and money formatting. |
+| `<x-order-status-badge :order="$order" />`, `<x-payment-status-badge :order="$order" />` | Status badges in any order list. |
+| `App\Services\CartService` | Reading or changing the cart (e.g. the cart count in the navbar). |
+| `App\Services\ReviewSummaryService`, `@include('reviews._section', ['product' => $product])` | Rating summary and review section on product pages. |
+| Model scopes and helpers | `Product::public()`, `Order::canTransitionTo()`, status constants. |
+
+## 3. Naming
+
+| Item | Convention | Example |
 |---|---|---|
-| Model | Số ít, PascalCase | `Product`, `OrderItem` |
-| Bảng | Số nhiều, snake_case | `order_items` |
+| Model | Singular, PascalCase | `Product`, `OrderItem` |
+| Table | Plural, snake_case | `order_items` |
 | Controller | PascalCase + `Controller` | `Seller\ProductController` |
-| Phương thức resource | Dùng chuẩn Laravel | `index, create, store, show, edit, update, destroy` |
-| Route name | `khu_vực.tài_nguyên.hành_động` | `seller.products.index`, `shop.cart.add`, `admin.users.index` |
-| View | thư mục theo khu vực, snake_case | `seller/products/index.blade.php` |
-| Form Request | `Store/Update` + tên + `Request` | `StoreProductRequest` |
-| Biến, hàm | camelCase | `$totalPrice`, `calculateShippingFee()` |
-| Cột DB | snake_case | `shipping_fee` |
-| Nhánh Git | `loại/tên-viết-tắt/mô-tả` | `feature/tv2/product-crud` |
+| Resource methods | Laravel standard | `index, create, store, show, edit, update, destroy` |
+| Route name | `area.resource.action` | `seller.products.index`, `shop.cart.add`, `admin.users.index` |
+| View | Folder per area, snake_case | `seller/products/index.blade.php` |
+| Form Request | `Store`/`Update` + name + `Request` | `StoreProductRequest` |
+| Variables, methods | camelCase | `$totalPrice`, `calculateShippingFee()` |
+| DB columns | snake_case | `shipping_fee` |
+| Git branch | `feature/<name>` (or `fix/<name>`) | `feature/product-crud` |
 
-Trong Blade luôn dùng `route('tên')`, **không viết cứng URL**.
+In Blade always use `route('name')`; **never hard-code URLs**.
 
-## 3. Quy tắc code
+## 4. Coding rules
 
-1. **Validate bằng Form Request** (`php artisan make:request`), không validate lẫn trong controller.
-2. **Phân quyền ở Policy hoặc kiểm tra sở hữu**: người bán chỉ sửa sản phẩm của shop mình, khách chỉ xem đơn của mình.
-   Ví dụ: `abort_unless($product->shop_id === auth()->user()->shop->id, 403);`
-3. **Không bao giờ nối chuỗi SQL.** Dùng Eloquent hoặc query builder có binding.
-4. **Blade dùng `{{ }}`** (tự escape XSS). Chỉ dùng `{!! !!}` khi chắc chắn nội dung an toàn.
-5. **Mọi form POST/PUT/PATCH/DELETE phải có `@csrf`** (và `@method(...)` nếu cần).
-6. **Thao tác ghi nhiều bảng dùng transaction**: `DB::transaction(function () { ... });` (đặc biệt checkout: tạo order, order_items, trừ tồn kho).
-7. **Trừ tồn kho trong transaction và kiểm tra `stock >= quantity`** trước khi trừ, tránh bán quá số lượng.
-8. **Eager load** để tránh N+1: `Product::with('shop', 'primaryImage')`.
-9. **Giá tiền là số nguyên VND**, hiển thị bằng `number_format()` hoặc accessor `price_formatted`.
-10. **Dùng hằng số enum của Model**, không gõ chuỗi tay: `Order::STATUS_PENDING`, không phải `'pending'`.
-11. **Upload ảnh** lưu bằng `$request->file('image')->store('products', 'public')`, kiểm tra `mimes:jpg,jpeg,png,webp|max:2048`.
-12. **Thông báo cho người dùng** bằng `->with('success', '...')` và `->with('error', '...')`; layout của TV1 sẽ hiển thị.
-13. Không commit `.env`, `vendor/`, `node_modules/`, file upload trong `storage/`.
+1. **Validate with Form Requests** (`php artisan make:request`), not inline in controllers.
+2. **Check authorization and ownership**: a seller may only edit products of their own shop, a buyer may only see their own orders and addresses.
+   Example: `abort_unless($product->shop_id === auth()->user()->shop->id, 403);`
+3. **Never build SQL by string concatenation.** Use Eloquent or the query builder with bindings.
+4. **Output with `{{ }}` in Blade** (auto-escaped against XSS). Use `{!! !!}` only for content you know is safe, never for user input. Pass data to JavaScript with `@json(...)`.
+5. **Every POST/PUT/PATCH/DELETE form has `@csrf`** (plus `@method(...)` when needed).
+6. **Writes that touch several tables run in a transaction**: `DB::transaction(function () { ... });` (especially checkout: create orders and order items, deduct stock).
+7. **Deduct stock inside the transaction and check `stock >= quantity`** first, so a product is never oversold.
+8. **Eager load** relationships to avoid N+1 queries: `Product::with('shop', 'primaryImage')`.
+9. **Prices are integer VND**; display them with `number_format()`, the `price_formatted` accessor or `OrderLabels`.
+10. **Use the model's constants**, not raw strings: `Order::STATUS_PENDING`, not `'pending'`.
+11. **Image uploads** are stored with `$request->file('image')->store('products', 'public')` and validated with `image|mimes:jpg,jpeg,png,webp` plus a size limit.
+12. **User feedback** uses `->with('success', '...')` and `->with('error', '...')`; the layout displays them.
+13. Never commit `.env`, `vendor/`, `node_modules/` or uploaded files in `storage/`.
+14. Remove `dd()`, `dump()` and `var_dump()` before committing.
 
-## 4. Quy trình Git
+## 5. User interface
 
-**Nhánh:**
-- `main`: chỉ chứa bản chạy được. Không ai push thẳng. Chỉ TV1 merge vào.
-- `develop`: nhánh tích hợp, mọi người merge vào đây qua Pull Request.
-- `feature/tvX/ten-chuc-nang`: mỗi người một nhánh cho mỗi chức năng.
+- **All UI text is in English** (labels, buttons, flash messages, validation messages, emails).
+- TV1 owns `resources/views/layouts/app.blade.php` (header, role-based menu, footer, flash message area).
+- Every page uses `@extends('layouts.app')`, `@section('title', '...')` and `@section('content')`. Page-specific CSS/JS goes in `@push('styles')` / `@push('scripts')`.
+- The team uses **Bootstrap 5** (via CDN, no npm) and **Bootstrap Icons** (`<i class="bi bi-..."></i>`). For the brand colour use `btn-brand`, `btn-outline-brand`, `text-brand` and `bg-brand-soft` (defined in `public/css/app.css`); do not invent new colour classes.
+- When linking to a page another member has not finished yet, guard it: `Route::has('route.name') ? route('route.name') : '#'` (see the layout).
+- Reusable components go in `resources/views/components/`.
 
-**Mỗi ngày làm việc:**
+## 6. Adding or changing a database column
+
+1. **Never edit an old migration** after it has been pushed (other machines have already run it and will not pick up the change).
+2. Create a new migration: `php artisan make:migration add_xxx_to_yyy_table --table=yyy`
+3. Push and tell the team: "added column X to table Y, please pull and run `php artisan migrate`".
+4. Update `$fillable` / casts in the model (tell TV1) and update `docs/ERD.md`.
+
+## 7. Git workflow
+
+**Branches:**
+- `main`: submission branch, always runnable. **Protected**: no direct pushes, changes only via Pull Request.
+- `develop`: integration branch. **Protected**: no direct pushes, changes only via Pull Request.
+- `feature/<name>`: one branch per feature, created from `develop`.
+
+Only the repository admin (TV1, team lead) merges Pull Requests.
+
+**Daily routine:**
 ```bash
 git checkout develop
-git pull origin develop              # luôn lấy code mới nhất trước khi làm
-git checkout -b feature/tv2/product-crud
+git pull origin develop              # always start from the latest code
+git checkout -b feature/product-crud
 # ... code ...
 git add .
-git commit -m "feat(seller): thêm CRUD sản phẩm"
-git pull origin develop              # kéo code mới về, xử lý conflict ở máy mình
-git push origin feature/tv2/product-crud
-# rồi tạo Pull Request trên GitHub: feature/tv2/product-crud → develop
+git commit -m "feat(seller): add product CRUD"
+git pull origin develop              # bring in new code, resolve conflicts locally
+git push origin feature/product-crud
+# then open a Pull Request on GitHub: feature/product-crud → develop
 ```
 
-**Sau khi pull code mới của người khác, luôn chạy:**
+**After pulling other people's code, always run:**
 ```bash
 composer install
 php artisan migrate
 ```
 
-**Commit message:** `loại(phạm vi): mô tả ngắn`. Các loại: `feat` (tính năng), `fix` (sửa lỗi), `refactor`, `style` (giao diện), `docs`, `chore`.
+**Commit messages:** `type(scope): short description`. Types: `feat`, `fix`, `refactor`, `style` (UI), `docs`, `test`, `chore`.
 
-**Pull Request:** TV1 review nhanh trước khi merge, kiểm tra theo checklist:
-- [ ] Chạy được: `php artisan migrate:fresh --seed` rồi thử chức năng.
-- [ ] Không có file `.env`, `vendor/` trong commit.
-- [ ] Chỉ sửa file trong vùng của mình (hoặc đã báo người liên quan).
-- [ ] Có `@csrf`, có validate, có kiểm tra quyền sở hữu.
-- [ ] Không còn `dd()`, `dump()`, `var_dump()`.
+**Merge order:** shared foundations first, features that depend on them afterwards:
+1. TV1: migrations, models, auth, layout.
+2. TV2 (seller, products) and TV3 (catalog) so there are products to browse.
+3. TV4 (cart, checkout, orders), which needs products.
+4. TV5 (admin, reviews), which needs shops, products and completed orders.
+5. When `develop` is stable and all tests pass, TV1 merges `develop` into `main` for submission (optionally tagging a version such as `v1.0`).
 
-## 5. Khi cần thêm/sửa cột trong DB
+**Pull Request checklist** (TV1 checks before merging):
+- [ ] Works after `php artisan migrate:fresh --seed`; the feature was tried by hand.
+- [ ] `php artisan test` passes.
+- [ ] No `.env` or `vendor/` in the commit.
+- [ ] Only files in your area changed (or the owner was told).
+- [ ] Forms have `@csrf`, input is validated, ownership is checked.
+- [ ] Order status changes go through `OrderService::transition`.
+- [ ] All UI text is in English.
+- [ ] No `dd()`, `dump()` or `var_dump()` left.
 
-1. **Không sửa file migration cũ** sau khi đã push (máy người khác đã chạy rồi, sẽ không nhận thay đổi).
-2. Tạo migration mới: `php artisan make:migration add_xxx_to_yyy_table --table=yyy`
-3. Push, nhắn vào nhóm: "đã thêm cột X vào bảng Y, mọi người pull rồi chạy `php artisan migrate`".
-4. Cập nhật `$fillable` trong Model (báo TV1) và cập nhật lại `ERD.md`.
+## 8. Meetings and progress
 
-## 6. Giao diện chung
-
-- TV1 đã làm `resources/views/layouts/app.blade.php` (header, menu theo vai trò, footer, vùng hiển thị thông báo).
-- Mọi view khác dùng `@extends('layouts.app')`, `@section('title', '...')` và `@section('content')`. Cần thêm CSS/JS riêng cho một trang thì dùng `@push('styles')` / `@push('scripts')`.
-- Cả nhóm dùng **Bootstrap 5** (đã nhúng qua CDN, không cần npm) và **Bootstrap Icons** (`<i class="bi bi-..."></i>`). Màu chủ đạo dùng class `btn-brand`, `btn-outline-brand`, `text-brand`, `bg-brand-soft` (định nghĩa trong `public/css/app.css`).
-- Link tới trang của người khác mà họ **chưa làm xong** thì kiểm tra trước: `Route::has('ten.route') ? route('ten.route') : '#'` (xem cách làm trong layout).
-- Component dùng lại nhiều (thẻ sản phẩm, phân trang, badge trạng thái đơn) đặt ở `resources/views/components/`. TV3 làm thẻ sản phẩm `<x-product-card>`, TV4 và TV5 dùng lại.
-
-## 7. Họp và báo cáo tiến độ
-
-- Họp 15 phút, 2 lần/tuần: mỗi người trả lời 3 câu **đã xong gì, sắp làm gì, đang vướng gì**.
-- Ai vướng quá 1 giờ thì hỏi nhóm ngay, đừng ngồi im.
-- Cuối mỗi tuần TV1 merge `develop` vào `main` nếu chạy ổn, rồi gắn tag (`v0.1`, `v0.2`...) để có bản an toàn quay lại.
-
-## 8. Mốc bàn giao giữa các thành viên (phụ thuộc lẫn nhau)
-
-| Ai cần gì | Từ ai | Hạn |
-|---|---|---|
-| Khung dự án, migration, model, đăng nhập, layout | TV1 | Hết tuần 1 (ưu tiên số 1) |
-| Sản phẩm mẫu trong DB để test catalog, giỏ hàng | TV2 (hoặc seeder) | Giữa tuần 2 |
-| Component `<x-product-card>` | TV3 | Đầu tuần 2 |
-| Giỏ hàng + checkout tạo được `orders` | TV4 | Cuối tuần 2 |
-| Đơn hàng tồn tại để người bán xử lý, khách đánh giá | TV4 → TV2, TV5 | Đầu tuần 3 |
-
-Trong lúc chờ nhau, tự thêm dữ liệu giả bằng seeder hoặc `php artisan tinker` để không bị nghẽn.
+- 15-minute meeting twice a week: everyone answers **what I finished, what I will do next, what is blocking me**.
+- If you are stuck for more than an hour, ask the team right away.
+- While waiting for someone else's part, create fake data with a seeder or `php artisan tinker` so you are not blocked.

@@ -17,16 +17,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Giao diện dùng Bootstrap 5 nên phân trang cũng dùng mẫu Bootstrap 5
+        // The UI uses Bootstrap 5, so pagination uses the Bootstrap 5 template too
         Paginator::useBootstrapFive();
 
-        // Chống dò mật khẩu: mỗi email + IP chỉ được thử đăng nhập 5 lần/phút.
-        // Đếm riêng theo từng email, nên đổi qua lại các tài khoản test không bị khóa nhầm.
+        // Brute-force protection: each email + IP may attempt sign-in 5 times per minute.
+        // Counted per email, so switching between test accounts doesn't trigger false lockouts.
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')) . '|' . $request->ip());
         });
 
-        // Chống spam email quên mật khẩu: 3 lần/phút cho mỗi email + IP.
+        // Prevent password-reset email spam: 3 per minute per email + IP.
         RateLimiter::for('password-reset', function (Request $request) {
             return Limit::perMinute(3)->by(mb_strtolower((string) $request->input('email')) . '|' . $request->ip());
         });

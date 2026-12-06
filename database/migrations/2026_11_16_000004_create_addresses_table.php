@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Sổ địa chỉ giao hàng của người dùng. */
+/** The user's shipping address book. */
 return new class extends Migration
 {
     public function up(): void
