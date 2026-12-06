@@ -16,7 +16,7 @@ class ProfileController extends Controller
         return view('profile.edit', ['user' => $request->user()]);
     }
 
-    /** Cập nhật thông tin cá nhân + ảnh đại diện */
+    /** Update personal information + avatar */
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -26,7 +26,7 @@ class ProfileController extends Controller
             'phone'  => ['nullable', 'string', 'regex:/^0\d{9,10}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
-            'phone.regex' => 'Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số.',
+            'phone.regex' => 'Phone number must start with 0 and have 10-11 digits.',
         ]);
 
         if ($request->hasFile('avatar')) {
@@ -38,10 +38,10 @@ class ProfileController extends Controller
 
         $user->update($data);
 
-        return back()->with('success', 'Đã cập nhật hồ sơ.');
+        return back()->with('success', 'Profile updated.');
     }
 
-    /** Đổi mật khẩu (phải nhập đúng mật khẩu hiện tại) */
+    /** Change password (the current password must be entered correctly) */
     public function updatePassword(Request $request): RedirectResponse
     {
         $request->validate([
@@ -51,10 +51,10 @@ class ProfileController extends Controller
 
         $request->user()->update(['password' => $request->password]);
 
-        return back()->with('success', 'Đã đổi mật khẩu.');
+        return back()->with('success', 'Password changed.');
     }
 
-    /** Người mua muốn trở thành người bán: đổi vai trò rồi chuyển sang trang tạo cửa hàng. */
+    /** A buyer wants to become a seller: switch the role, then redirect to the create-shop page. */
     public function becomeSeller(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -64,6 +64,6 @@ class ProfileController extends Controller
         }
 
         return redirect()->route('seller.shop.create')
-            ->with('success', 'Bạn đã chuyển sang tài khoản người bán. Hãy tạo cửa hàng.');
+            ->with('success', 'Your account is now a seller account. Create your shop to get started.');
     }
 }

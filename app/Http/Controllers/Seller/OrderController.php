@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\CheckoutException;
 use App\Models\Order;
+use App\Services\OrderMailService;
+use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -38,48 +41,33 @@ class OrderController extends Controller
         return view('seller.orders.show', compact('order'));
     }
 
-    public function updateStatus(Request $request, Order $order): RedirectResponse
+    public function updateStatus(Request $request, Order $order, OrderService $orders, OrderMailService $mailer): RedirectResponse
     {
         $this->authorizeOwner($request, $order);
 
         $data = $request->validate([
-            'status' => ['required', 'string'],
+            'status' => ['required', 'string', Rule::in(Order::TRANSITIONS[$order->status] ?? [])],
             'note'   => ['nullable', 'string', 'max:500'],
+        ], [
+            'status.in' => 'Cannot transition to this status.',
         ]);
 
-        $newStatus = $data['status'];
-
-        if (! $order->canTransitionTo($newStatus)) {
-            return back()->with('error', 'Cannot transition to this status.');
+        try {
+            // Shared with the buyer side (TV4): handles restock, refunds, COD payment, sold_count and history.
+            $updated = $orders->transition(
+                $order,
+                $data['status'],
+                $request->user(),
+                $data['note'] ?? null,
+                $data['status'] === Order::STATUS_CANCELLED ? ($data['note'] ?: 'Cancelled by seller') : null,
+            );
+        } catch (CheckoutException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
-        DB::transaction(function () use ($order, $newStatus, $data, $request) {
-            $updates = ['status' => $newStatus];
-
-            if ($newStatus === Order::STATUS_CANCELLED) {
-                $updates['cancel_reason'] = $data['note'] ?: 'Cancelled by seller';
-                foreach ($order->items()->with('product')->get() as $item) {
-                    $item->product?->increment('stock', $item->quantity);
-                }
-            }
-
-            if ($newStatus === Order::STATUS_COMPLETED) {
-                if ($order->payment_method === Order::PAYMENT_COD) {
-                    $updates['payment_status'] = Order::PAY_PAID;
-                }
-                foreach ($order->items()->with('product')->get() as $item) {
-                    $item->product?->increment('sold_count', $item->quantity);
-                }
-            }
-
-            $order->update($updates);
-
-            $order->histories()->create([
-                'status'     => $newStatus,
-                'note'       => $data['note'] ?? ('Status updated to: ' . ucfirst($newStatus)),
-                'changed_by' => $request->user()->id,
-            ]);
-        });
+        if ($updated->status === Order::STATUS_CANCELLED) {
+            $mailer->sendOrderCancelled($updated);
+        }
 
         return back()->with('success', 'Order status updated successfully.');
     }

@@ -170,4 +170,4 @@ php artisan test --filter="CartTest|CheckoutTest|MyOrderTest|AddressTest|VnpaySe
 - VNPay IPN (server-to-server callback) is not implemented: it needs a public website and a route without login. Right now the result is recorded when the customer returns to the site. For a real deployment add a public IPN route that calls `OrderService::markCheckoutPaid()`.
 - Bank transfers are reconciled by hand: the seller confirms the money arrived (no bank webhook yet).
 - Refunds only set the status to "Refunded"; VNPay's refund API is not called yet.
-- Order status labels in the TV4 pages come from `App\Support\OrderLabels` (English). The team's `Order` model labels remain Vietnamese, and Laravel's built-in validation messages follow the app locale in `lang/vi`.
+- Order status labels come from `App\Support\OrderLabels` and `Order::STATUS_LABELS` (both English). The app locale is `en`, so Laravel's built-in validation messages are in English.

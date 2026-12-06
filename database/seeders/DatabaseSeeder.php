@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Dữ liệu mẫu để cả nhóm có cùng dữ liệu test.
- * Chạy: php artisan migrate:fresh --seed
+ * Sample data so the whole team shares the same test data.
+ * Run: php artisan migrate:fresh --seed
  *
- * Tất cả tài khoản có mật khẩu: password
+ * All accounts use the password: password
  *   admin@example.com   (admin)
- *   seller@example.com  (seller, shop đã duyệt)
- *   seller2@example.com (seller, shop ĐANG CHỜ DUYỆT, để TV5 test chức năng duyệt shop)
+ *   seller@example.com  (seller, approved shop)
+ *   seller2@example.com (seller, shop PENDING APPROVAL, so TV5 can test shop approval)
  *   buyer@example.com   (buyer)
  */
 class DatabaseSeeder extends Seeder
@@ -24,46 +24,46 @@ class DatabaseSeeder extends Seeder
         $now = now();
         $base = ['email_verified_at' => $now, 'created_at' => $now, 'updated_at' => $now];
 
-        // ---------- Tài khoản (dùng DB::table để không phụ thuộc $fillable) ----------
+        // ---------- Accounts (DB::table is used so we don't depend on $fillable) ----------
         DB::table('users')->insert($base + [
-            'name' => 'Quản trị viên', 'email' => 'admin@example.com',
+            'name' => 'Administrator', 'email' => 'admin@example.com',
             'password' => Hash::make('password'), 'role' => 'admin',
         ]);
 
         $sellerId = DB::table('users')->insertGetId($base + [
-            'name' => 'Nghệ nhân Minh Anh', 'email' => 'seller@example.com', 'phone' => '0901234567',
+            'name' => 'Artisan Minh Anh', 'email' => 'seller@example.com', 'phone' => '0901234567',
             'password' => Hash::make('password'), 'role' => 'seller',
         ]);
 
         $seller2Id = DB::table('users')->insertGetId($base + [
-            'name' => 'Nghệ nhân Thu Hà', 'email' => 'seller2@example.com',
+            'name' => 'Artisan Thu Hà', 'email' => 'seller2@example.com',
             'password' => Hash::make('password'), 'role' => 'seller',
         ]);
 
         DB::table('users')->insert($base + [
-            'name' => 'Khách Demo', 'email' => 'buyer@example.com', 'phone' => '0912345678',
+            'name' => 'Demo Customer', 'email' => 'buyer@example.com', 'phone' => '0912345678',
             'password' => Hash::make('password'), 'role' => 'buyer',
         ]);
 
-        // ---------- Cửa hàng ----------
+        // ---------- Shops ----------
         $shopId = DB::table('shops')->insertGetId([
-            'user_id' => $sellerId, 'name' => 'Xưởng Gốm Minh Anh', 'slug' => 'xuong-gom-minh-anh',
-            'description' => 'Gốm thủ công nặn tay, men tro tự pha.',
-            'story' => 'Hơn 10 năm gắn bó với làng gốm Bát Tràng.',
+            'user_id' => $sellerId, 'name' => 'Minh Anh Pottery Studio', 'slug' => 'minh-anh-pottery-studio',
+            'description' => 'Hand-shaped pottery finished with our own ash glazes.',
+            'story' => 'More than 10 years of working in the Bát Tràng pottery village.',
             'phone' => '0901234567', 'address' => 'Bát Tràng, Gia Lâm, Hà Nội',
             'status' => 'approved', 'created_at' => $now, 'updated_at' => $now,
         ]);
 
         DB::table('shops')->insert([
-            'user_id' => $seller2Id, 'name' => 'Len Thu Hà', 'slug' => 'len-thu-ha',
-            'description' => 'Đồ móc len thủ công.', 'status' => 'pending',
+            'user_id' => $seller2Id, 'name' => 'Thu Hà Knits', 'slug' => 'thu-ha-knits',
+            'description' => 'Handmade crochet goods.', 'status' => 'pending',
             'created_at' => $now, 'updated_at' => $now,
         ]);
 
-        // ---------- Danh mục ----------
+        // ---------- Categories ----------
         $categoryNames = [
-            'Gốm sứ', 'Đồ gỗ', 'Thêu & dệt', 'Trang sức handmade',
-            'Nến & tinh dầu', 'Tranh & nghệ thuật', 'Đồ da', 'Giấy & thiệp',
+            'Ceramics', 'Woodwork', 'Embroidery & Weaving', 'Handmade Jewelry',
+            'Candles & Essential Oils', 'Paintings & Art', 'Leather Goods', 'Paper & Cards',
         ];
 
         $cat = [];
@@ -75,16 +75,16 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // ---------- Sản phẩm mẫu (chưa có ảnh, sẽ hiện ảnh "Chưa có ảnh") ----------
+        // ---------- Sample products (no images yet, so the "No image" placeholder is shown) ----------
         $products = [
-            ['Bình gốm men lam', 'Gốm sứ', 450000, 12, 'Gốm men lam', 'Cao 25cm'],
-            ['Bộ chén trà men tro', 'Gốm sứ', 320000, 8, 'Gốm men tro', '6 chén + 1 ấm'],
-            ['Đĩa gốm vẽ tay hoa sen', 'Gốm sứ', 180000, 20, 'Gốm sứ', 'Đường kính 22cm'],
-            ['Hộp gỗ khắc hoa văn', 'Đồ gỗ', 260000, 15, 'Gỗ hương', '15 x 10 x 6cm'],
-            ['Khăn thêu tay chim hạc', 'Thêu & dệt', 150000, 30, 'Lụa tơ tằm', '50 x 50cm'],
-            ['Vòng tay bạc chạm khắc', 'Trang sức handmade', 390000, 10, 'Bạc 925', 'Size tùy chỉnh'],
-            ['Nến thơm sáp đậu nành', 'Nến & tinh dầu', 120000, 40, 'Sáp đậu nành, tinh dầu sả', '200g'],
-            ['Thiệp giấy dó vẽ màu nước', 'Giấy & thiệp', 45000, 100, 'Giấy dó', '12 x 17cm'],
+            ['Blue-glazed ceramic vase', 'Ceramics', 450000, 12, 'Blue-glazed ceramic', '25cm tall'],
+            ['Ash-glazed tea set', 'Ceramics', 320000, 8, 'Ash-glazed ceramic', '6 cups + 1 teapot'],
+            ['Hand-painted lotus ceramic plate', 'Ceramics', 180000, 20, 'Porcelain', '22cm diameter'],
+            ['Carved wooden box', 'Woodwork', 260000, 15, 'Rosewood', '15 x 10 x 6cm'],
+            ['Hand-embroidered crane scarf', 'Embroidery & Weaving', 150000, 30, 'Mulberry silk', '50 x 50cm'],
+            ['Engraved silver bracelet', 'Handmade Jewelry', 390000, 10, '925 silver', 'Custom size'],
+            ['Soy wax scented candle', 'Candles & Essential Oils', 120000, 40, 'Soy wax, lemongrass essential oil', '200g'],
+            ['Watercolor card on do paper', 'Paper & Cards', 45000, 100, 'Traditional do paper', '12 x 17cm'],
         ];
 
         foreach ($products as $i => [$name, $category, $price, $stock, $material, $dimensions]) {
@@ -93,7 +93,7 @@ class DatabaseSeeder extends Seeder
                 'category_id' => $cat[$category],
                 'name' => $name,
                 'slug' => Str::slug($name) . '-' . ($i + 1),
-                'description' => "Sản phẩm mẫu: {$name}. Làm thủ công hoàn toàn, mỗi sản phẩm có thể khác nhau đôi chút.",
+                'description' => "Sample product: {$name}. Entirely handmade, so each piece may vary slightly.",
                 'price' => $price,
                 'stock' => $stock,
                 'material' => $material,

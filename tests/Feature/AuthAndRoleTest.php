@@ -8,8 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Kiểm thử đăng nhập và phân quyền. Chạy: php artisan test
- * (Cần bật extension pdo_sqlite trong php.ini của XAMPP vì test dùng SQLite trong bộ nhớ.)
+ * Sign-in and authorization tests. Run: php artisan test
+ * (Enable the pdo_sqlite extension in XAMPP's php.ini, since the tests use in-memory SQLite.)
  */
 class AuthAndRoleTest extends TestCase
 {
@@ -26,7 +26,7 @@ class AuthAndRoleTest extends TestCase
     public function test_buyer_can_register(): void
     {
         $this->post('/register', [
-            'name' => 'Người Mua', 'email' => 'mua@test.vn',
+            'name' => 'Test Buyer', 'email' => 'mua@test.vn',
             'password' => 'password123', 'password_confirmation' => 'password123',
             'account_type' => 'buyer',
         ])->assertRedirect(route('home'));
@@ -38,7 +38,7 @@ class AuthAndRoleTest extends TestCase
     public function test_seller_registration_goes_to_create_shop(): void
     {
         $this->post('/register', [
-            'name' => 'Người Bán', 'email' => 'ban@test.vn',
+            'name' => 'Test Seller', 'email' => 'ban@test.vn',
             'password' => 'password123', 'password_confirmation' => 'password123',
             'account_type' => 'seller',
         ])->assertRedirect(route('seller.shop.create'));
@@ -92,7 +92,7 @@ class AuthAndRoleTest extends TestCase
     public function test_seller_with_pending_shop_is_sent_to_pending_page(): void
     {
         $seller = $this->makeUser('seller');
-        $seller->shop()->create(['name' => 'Shop Test', 'slug' => 'shop-test']); // mặc định pending
+        $seller->shop()->create(['name' => 'Shop Test', 'slug' => 'shop-test']); // pending by default
 
         $this->actingAs($seller)->get('/seller/dashboard')
             ->assertRedirect(route('seller.shop.pending'));

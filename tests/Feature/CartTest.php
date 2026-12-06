@@ -141,7 +141,7 @@ class CartTest extends TestCase
             ->assertOk()
             ->assertSee($shopA->name)
             ->assertSee($shopB->name)
-            ->assertSee('500.000 đ');   // 100.000 + 2 x 200.000 (subtotal)
+            ->assertSee('500.000 VND');   // 100.000 + 2 x 200.000 (subtotal)
     }
 
     public function test_cart_page_flags_unavailable_item_and_blocks_checkout(): void

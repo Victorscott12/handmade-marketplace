@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Sản phẩm handmade. Giá lưu bằng số nguyên (VND) để tránh lỗi làm tròn.
- * avg_rating / review_count / sold_count là cột tổng hợp, cập nhật khi có review hoặc đơn hoàn thành.
+ * Handmade products. Prices are stored as integers (VND) to avoid rounding errors.
+ * avg_rating / review_count / sold_count are aggregate columns, updated when a review is posted or an order is completed.
  */
 return new class extends Migration
 {
@@ -21,17 +21,17 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->unsignedBigInteger('price')->index();
             $table->unsignedInteger('stock')->default(0);
-            $table->string('material')->nullable();           // chất liệu
-            $table->string('dimensions')->nullable();         // kích thước
-            $table->unsignedSmallInteger('processing_days')->default(1); // số ngày chuẩn bị hàng
+            $table->string('material')->nullable();           // material
+            $table->string('dimensions')->nullable();         // dimensions
+            $table->unsignedSmallInteger('processing_days')->default(1); // days needed to prepare the item
             $table->enum('status', ['pending', 'active', 'hidden', 'rejected'])
-                  ->default('pending')->index();              // Admin duyệt / Seller ẩn
+                  ->default('pending')->index();              // approved by admin / hidden by seller
             $table->string('reject_reason')->nullable();
             $table->unsignedInteger('sold_count')->default(0);
             $table->decimal('avg_rating', 3, 2)->default(0);
             $table->unsignedInteger('review_count')->default(0);
             $table->timestamps();
-            $table->softDeletes();                            // xóa mềm để giữ lịch sử đơn hàng
+            $table->softDeletes();                            // soft delete to preserve order history
         });
 
         Schema::create('product_images', function (Blueprint $table) {

@@ -20,15 +20,15 @@ class Cart extends Model
         return $this->hasMany(CartItem::class);
     }
 
-    /** Tổng tiền toàn giỏ (VND). Nên eager load: $cart->load('items.product'). */
+    /** Total for the whole cart (VND). Eager load first: $cart->load('items.product'). */
     public function getTotalAttribute(): int
     {
         return $this->items->sum(fn (CartItem $item) => $item->subtotal);
     }
 
     /**
-     * Gom các dòng giỏ hàng theo shop_id: [shop_id => Collection<CartItem>].
-     * Dùng khi checkout để tách thành nhiều đơn.
+     * Group cart lines by shop_id: [shop_id => Collection<CartItem>].
+     * Used at checkout to split into multiple orders.
      */
     public function itemsGroupedByShop()
     {

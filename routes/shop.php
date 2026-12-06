@@ -1,15 +1,15 @@
 <?php
 
 /**
- * Khu vực dành cho NGƯỜI MUA (đã đăng nhập, role buyer).
- *  - TV3: wishlist, hồ sơ nghệ nhân đã xem...
- *  - TV4: giỏ hàng, checkout, đơn hàng của tôi
- *  - TV5: gửi đánh giá
- * Đã được web.php bọc sẵn: tên route 'shop.', middleware auth + role:buyer,seller.
- * (seller cũng có thể mua hàng nên cho phép cả 2 role.)
- * Controller đặt trong app/Http/Controllers/Buyer/
+ * BUYER area (signed in, role buyer).
+ *  - TV3: wishlist, viewed artisan profiles...
+ *  - TV4: cart, checkout, my orders
+ *  - TV5: submitting reviews
+ * Already wrapped by web.php: route name prefix 'shop.', middleware auth + role:buyer,seller.
+ * (Sellers can also buy, so both roles are allowed.)
+ * Controllers live in app/Http/Controllers/Buyer/
  *
- * Quy ước: mỗi TV tự nhóm route của mình dưới comment tên mình để Git ít conflict.
+ * Convention: each member groups their routes under a comment with their name to reduce Git conflicts.
  */
 
 use App\Http\Controllers\Buyer\AddressController;
@@ -46,5 +46,5 @@ Route::post('/my-orders/{order:order_code}/reorder', [MyOrderController::class, 
 Route::resource('addresses', AddressController::class)->except(['show']);
 Route::patch('/addresses/{address}/default', [AddressController::class, 'setDefault'])->name('addresses.default');
 
-// ===== TV5: Đánh giá =====
+// ===== TV5: Reviews =====
 Route::post('/products/{product}/reviews', [\App\Http\Controllers\Buyer\ReviewController::class, 'store'])->name('reviews.store');

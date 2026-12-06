@@ -1,6 +1,6 @@
-/* CSS dùng chung của cả nhóm. Muốn đổi màu chủ đạo thì sửa biến --brand. */
+/* Shared CSS for the whole team. To change the primary color, edit the --brand variable. */
 :root {
-    --brand: #b5651d;        /* màu đất nung */
+    --brand: #b5651d;        /* terracotta */
     --brand-dark: #8f4f16;
     --brand-soft: #f6ede4;
     --bs-body-font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -46,15 +46,15 @@ body { background: #faf7f3; }
 
 .card { border-color: #eee3d8; }
 
-/* Thẻ sản phẩm */
+/* Product card */
 .product-card { transition: transform .15s ease, box-shadow .15s ease; }
 .product-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .08); }
 .product-card .ratio img { object-fit: cover; }
 
-/* Trang đăng nhập/đăng ký */
+/* Sign-in / registration pages */
 .auth-card { max-width: 460px; margin: 0 auto; }
 
-/* Ô chọn loại tài khoản khi đăng ký */
+/* Account type picker on registration */
 .account-type .btn-check:checked + label {
     border-color: var(--brand);
     background: var(--brand-soft);

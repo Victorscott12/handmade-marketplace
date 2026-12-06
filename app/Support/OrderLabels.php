@@ -78,10 +78,10 @@ class OrderLabels
         return self::PAYMENT_STATUSES[$status] ?? $status;
     }
 
-    /** Format VND amounts: 1.250.000 đ */
+    /** Format VND amounts: 1.250.000 VND */
     public static function money(int|float|null $amount): string
     {
-        return number_format((int) $amount, 0, ',', '.') . ' đ';
+        return number_format((int) $amount, 0, ',', '.') . ' VND';
     }
 
     /** Image URL of an order line (snapshot taken at purchase time, independent of the product still existing). */

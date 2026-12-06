@@ -19,7 +19,7 @@ class Product extends Model
     public const STATUS_HIDDEN   = 'hidden';
     public const STATUS_REJECTED = 'rejected';
 
-    // status / sold_count / avg_rating / review_count do hệ thống tự cập nhật, không mass-assign.
+    // status / sold_count / avg_rating / review_count are updated by the system, not mass-assigned.
     protected $fillable = [
         'shop_id', 'category_id', 'name', 'slug', 'description', 'price',
         'stock', 'material', 'dimensions', 'processing_days',
@@ -36,7 +36,7 @@ class Product extends Model
         return 'slug';
     }
 
-    // ---------- Quan hệ ----------
+    // ---------- Relationships ----------
     public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
@@ -69,7 +69,7 @@ class Product extends Model
 
     // ---------- Scope ----------
 
-    /** Sản phẩm khách được phép thấy: đã duyệt VÀ shop đã được duyệt. */
+    /** Products visible to customers: approved AND the shop is approved. */
     public function scopePublic(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_ACTIVE)
@@ -99,8 +99,8 @@ class Product extends Model
     // ---------- Accessor ----------
 
     /**
-     * URL ảnh chính (dùng {{ $product->image_url }} trong Blade). Chạy `php artisan storage:link` trước.
-     * Nhớ eager load: Product::with('primaryImage', 'images') để tránh N+1.
+     * Main image URL (use {{ $product->image_url }} in Blade). Run `php artisan storage:link` first.
+     * Remember to eager load: Product::with('primaryImage', 'images') to avoid N+1.
      */
     public function getImageUrlAttribute(): string
     {
@@ -113,7 +113,7 @@ class Product extends Model
 
     public function getPriceFormattedAttribute(): string
     {
-        return number_format($this->price, 0, ',', '.') . ' đ';
+        return number_format($this->price, 0, ',', '.') . ' VND';
     }
 
     public function isPurchasable(): bool

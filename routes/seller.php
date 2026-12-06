@@ -6,12 +6,12 @@ use App\Http\Controllers\Seller\ProductController;
 use App\Http\Controllers\Seller\ShopController;
 use Illuminate\Support\Facades\Route;
 
-// Seller CHƯA có shop hoặc shop chưa duyệt
+// Sellers WITHOUT a shop yet, or whose shop is not approved
 Route::get('/shop/create', [ShopController::class, 'create'])->name('shop.create');
 Route::post('/shop', [ShopController::class, 'store'])->name('shop.store');
 Route::get('/shop/pending', [ShopController::class, 'pending'])->name('shop.pending');
 
-// Chỉ dành cho seller có shop ĐÃ ĐƯỢC DUYỆT
+// Only for sellers whose shop HAS BEEN APPROVED
 Route::middleware('shop.approved')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

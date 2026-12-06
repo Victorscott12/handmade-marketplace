@@ -59,11 +59,11 @@ class VnpayServiceTest extends TestCase
 
     public function test_signature_from_other_secret_is_rejected(): void
     {
-        $url = (new VnpayService(['tmn_code' => 'A', 'hash_secret' => 'ONE'], false, 'k'))
+        $url = (new VnpayService(['tmn_code' => 'A', 'hash_secret' => 'ONE', 'url' => 'http://x'], false, 'k'))
             ->buildPaymentUrl('CO-20261126101010-AB12-1', 1000, 'x', 'http://x', '1.1.1.1');
         parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
 
-        $this->assertFalse((new VnpayService(['tmn_code' => 'A', 'hash_secret' => 'TWO'], false, 'k'))->verifyReturn($q));
+        $this->assertFalse((new VnpayService(['tmn_code' => 'A', 'hash_secret' => 'TWO', 'url' => 'http://x'], false, 'k'))->verifyReturn($q));
     }
 
     public function test_failed_and_cancelled_responses(): void
