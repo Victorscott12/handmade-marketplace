@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -88,7 +89,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($products as $i => [$name, $category, $price, $stock, $material, $dimensions]) {
-            DB::table('products')->insert([
+            $productId = DB::table('products')->insertGetId([
                 'shop_id' => $shopId,
                 'category_id' => $cat[$category],
                 'name' => $name,
@@ -103,6 +104,21 @@ class DatabaseSeeder extends Seeder
                 'created_at' => $now->copy()->subMinutes(count($products) - $i),
                 'updated_at' => $now,
             ]);
+
+            // Real product photo (free licence, see docs/IMAGE_CREDITS.md), copied to storage/app/public/products
+            $photo = __DIR__ . '/images/handmade-' . ($i + 1) . '.jpg';
+            if (is_file($photo)) {
+                $path = 'products/handmade-' . ($i + 1) . '.jpg';
+                Storage::disk('public')->put($path, file_get_contents($photo));
+                DB::table('product_images')->insert([
+                    'product_id' => $productId,
+                    'path' => $path,
+                    'is_primary' => true,
+                    'sort_order' => 0,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
         }
     }
 }
